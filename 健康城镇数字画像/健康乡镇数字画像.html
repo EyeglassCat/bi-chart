@@ -218,6 +218,53 @@
   .cfgf{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 18px 12px;border-top:1px solid #EDF1F6;}
   .cfgchk{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;cursor:pointer;}
   .cfgbts{display:flex;gap:8px;padding:0 18px 16px;flex-wrap:wrap;}
+  /* ── 版本（分支 / 提交）切换 ── */
+  .hd-tools{display:flex;align-items:center;gap:8px;padding-bottom:2px;}
+  .verbtn{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--navy);background:#fff;
+          border:1px solid #CFDAE8;border-radius:2px;padding:5px 12px;cursor:pointer;}
+  .verbtn:hover{background:var(--navy-l);}
+  .verbtn i{width:7px;height:7px;border-radius:50%;background:#2F8FD0;}
+  .vsm{position:fixed;inset:0;background:rgba(20,32,40,.42);display:none;align-items:center;justify-content:center;z-index:9999;}
+  .vsm.on{display:flex;}
+  .vsb{width:min(1120px,95vw);max-height:84vh;display:flex;flex-direction:column;background:#fff;border-radius:4px;
+       box-shadow:0 18px 50px rgba(15,30,40,.22);overflow:hidden;border-top:3px solid var(--navy);}
+  .vsd{display:grid;grid-template-columns:172px 1fr;gap:14px;padding:12px 18px;overflow:hidden;flex:1 1 auto;min-height:0;}
+  .vsd.pv{grid-template-columns:1fr;min-height:60vh;}
+  .vsd.pv .vsc:nth-child(1),.vsd.pv .vsc:nth-child(2){display:none;}
+  @media (min-width:1040px){ .vsd{grid-template-columns:172px 1fr minmax(300px,42%);} }
+  .vsc{display:flex;flex-direction:column;min-height:0;}
+  .vsc .cfgt{margin-bottom:7px;display:flex;align-items:center;gap:6px;}
+  .vsc .cfgt em{font-style:normal;font-weight:400;font-size:10.5px;color:var(--ink-3);}
+  .vslist{flex:1 1 auto;min-height:0;overflow-y:auto;border:1px solid #E6ECF4;border-radius:2px;
+          scrollbar-width:thin;padding:3px;}
+  .vsbr{font-size:12px;color:var(--ink-2);padding:6px 8px;border-radius:2px;cursor:pointer;display:flex;
+        align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .vsbr:hover{background:#F5F8FC;}
+  .vsbr.on{background:var(--navy-l);color:var(--navy-d);font-weight:700;}
+  .vsbr .dot{width:6px;height:6px;border-radius:50%;background:#B9C6D3;flex:0 0 auto;}
+  .vsbr.on .dot{background:var(--navy);}
+  .vsbr .now{margin-left:auto;font-size:9.5px;color:#7B8794;font-family:Menlo,monospace;}
+  .vscm{display:flex;gap:8px;padding:6px 8px;border-radius:2px;cursor:pointer;border-bottom:1px dashed #EEF2F7;}
+  .vscm:hover{background:#F5F8FC;}
+  .vscm.on{background:var(--navy-l);}
+  .vscm .sha{font-family:Menlo,monospace;font-size:10px;color:#fff;background:#9AAAB8;border-radius:2px;
+       padding:1px 5px;height:16px;flex:0 0 auto;margin-top:1px;}
+  .vscm.on .sha{background:var(--navy);}
+  .vscm .msg{flex:1;min-width:0;font-size:11.5px;color:var(--ink);line-height:1.5;white-space:nowrap;
+       overflow:hidden;text-overflow:ellipsis;}
+  .vscm .meta{font-size:10px;color:var(--ink-3);font-family:Menlo,monospace;flex:0 0 auto;line-height:1.5;}
+  .vscm .open{margin-left:6px;font-size:10px;color:var(--navy);border-bottom:1px dotted #C3D2E0;flex:0 0 auto;}
+  .vsempty{font-size:11px;color:var(--ink-3);padding:10px 8px;line-height:1.7;}
+  .vsf{display:flex;align-items:center;gap:10px;padding:8px 18px 12px;border-top:1px solid #EDF1F6;flex-wrap:wrap;}
+  .vspv{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid #E6ECF4;border-radius:2px;overflow:hidden;}
+  .vspv-t{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#F5F8FC;border-bottom:1px solid #E6ECF4;
+       font-size:10.5px;color:var(--ink-3);}
+  .vspv-t .sha{font-family:Menlo,monospace;font-size:10px;color:#fff;background:var(--navy);border-radius:2px;padding:1px 5px;}
+  .vspv-t .pl{margin-left:auto;font-size:10.5px;color:var(--navy);cursor:pointer;border-bottom:1px dotted #C3D2E0;}
+  .vspv-t .pl.go{background:var(--navy);color:#fff;border:none;padding:3px 9px;border-radius:2px;margin-left:0;
+       border-bottom:none;text-decoration:none;}
+  .vspv-t .pl.go:hover{background:var(--navy-d);}
+  #vsFrame{flex:1 1 auto;width:100%;border:0;background:#fff;min-height:360px;}
 </style>
 </head>
 <body>
@@ -229,6 +276,9 @@
       <!-- <div class="sub">数据源：各镇街健康指标得分率统计.xlsx（37 项指标 × 13 个乡镇得分） · 得分率 / 最高 / 平均 / 最低由分值与得分实时计算 · 满分 100 分</div> -->
        <!-- <br> -->
        <div class="sub">健康城镇</div>
+    </div>
+    <div class="hd-tools">
+      <button class="verbtn" id="btnVersions"><i></i>版本 / 分支</button>
     </div>
     <!-- <div class="sub">点击右侧乡镇切换 · 对比线与花瓣同一极坐标，100% 即落在最外圈</div> -->
   </div>
@@ -304,6 +354,44 @@
       <button class="btn" id="cfgWrite">保存并写回原文件</button>
       <button class="btn ghost" id="cfgReset">恢复默认色盘</button>
       <button class="btn ghost" id="cfgCancel">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 版本切换（仓库分支 / 提交节点） ===== -->
+<div class="vsm" id="vsMask">
+  <div class="vsb">
+    <div class="cfgh">
+      <div class="cfgt h">版本切换<i>选择仓库分支与提交节点，加载该节点的页面代码</i></div>
+      <span class="cfgx" id="vsX">×</span>
+    </div>
+    <div class="vsd">
+      <div class="vsc">
+        <div class="cfgt">分支 <em id="vsRepo">EyeglassCat/bi-chart</em></div>
+        <div class="vslist" id="vsBranches"><div class="vsempty">正在读取分支…</div></div>
+      </div>
+      <div class="vsc">
+        <div class="cfgt">提交节点 <em id="vsBranchName">—</em></div>
+        <div class="vslist" id="vsCommits"><div class="vsempty">请先选择分支</div></div>
+      </div>
+      <div class="vsc">
+        <div class="cfgt">该节点预览 <em id="vsNodeName">未选择</em></div>
+        <div class="vspv" id="vsPreview" style="display:none">
+          <div class="vspv-t">
+            <a class="pl back" id="vsPreviewBack">← 返回列表</a>
+            <span id="vsPreviewSha" class="sha"></span>
+            <a id="vsPreviewNew" class="pl" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+            <a id="vsPreviewGo" class="pl go">另存为该版本</a>
+          </div>
+          <iframe id="vsFrame" title="节点预览"></iframe>
+        </div>
+        <div class="vsempty" id="vsPreviewEmpty">点击左侧提交节点，可在此预览该版本页面代码；确认后可点「另存为该版本」导出该节点代码。</div>
+      </div>
+    </div>
+    <div class="vsf">
+      <span class="tip" id="vsTip">点提交节点即可预览该版本页面代码；确认后可「另存为该版本」导出使用（新节点首次载入稍慢）</span>
+      <button class="btn" id="vsRefresh" style="margin-left:auto">刷新列表</button>
+      <button class="btn ghost" id="vsClose">关闭</button>
     </div>
   </div>
 </div>
@@ -1617,4 +1705,165 @@ document.getElementById('cfgWrite').addEventListener('click', async () => {
 });
 
 renderEditor();
+
+// ── 版本切换：读取仓库分支 / 提交节点，选中后就地加载该节点代码 ──────────────
+const VS_REPO = 'EyeglassCat/bi-chart';
+const VS_PATH = '健康城镇数字画像/健康乡镇数字画像.html';
+const VS_FALLBACK = ['main', 'feat/general-region', 'feat/leaf-rose'];
+const VS = { branches: [], branch: '', commits: [], ready: false, busy: false };
+
+const vsEnc = () => VS_PATH.split('/').map(encodeURIComponent).join('/');
+const vsCDN = sha => 'https://cdn.jsdelivr.net/gh/' + VS_REPO + '@' + sha + '/' + vsEnc();
+const vsRaw = sha => 'https://raw.githubusercontent.com/' + VS_REPO + '/' + sha + '/' + vsEnc();
+const vsBlob = sha => 'https://github.com/' + VS_REPO + '/blob/' + sha + '/' + vsEnc();
+function vsTip(t){ const el = document.getElementById('vsTip'); if (el) el.textContent = t; }
+function vsDate(s){ return String(s || '').slice(0, 10); }
+
+async function vsJSON(url){
+  const r = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+function vsRenderBranches(){
+  const box = document.getElementById('vsBranches');
+  if (!VS.branches.length) { box.innerHTML = '<div class="vsempty">没有可用的分支列表</div>'; return; }
+  const now = sessionStorage.getItem('vsBranch');
+  box.innerHTML = VS.branches.map(b =>
+    `<div class="vsbr${b.name === VS.branch ? ' on' : ''}" data-br="${esc(b.name)}">
+       <span class="dot"></span><span>${esc(b.name)}</span>
+       ${b.name === now ? '<span class="now">当前</span>' : ''}</div>`).join('');
+}
+
+function vsRenderCommits(){
+  const box = document.getElementById('vsCommits');
+  document.getElementById('vsBranchName').textContent = VS.branch || '—';
+  if (!VS.commits.length) { box.innerHTML = '<div class="vsempty">该分支暂无提交记录（或离线无法读取）</div>'; return; }
+  const now = sessionStorage.getItem('vsNode');
+  box.innerHTML = VS.commits.map(c => {
+    const sha = c.sha || c.commit && c.commit.sha || '';
+    const msg = ((c.commit && c.commit.message) || '').split('\n')[0];
+    const date = vsDate((c.commit && c.commit.author && c.commit.author.date) || '');
+    return `<div class="vscm${sha === now ? ' on' : ''}" data-sha="${sha}" title="${esc(msg)}">
+      <span class="sha">${sha.slice(0, 7)}</span>
+      <span class="msg">${esc(msg)}</span>
+      <span class="meta">${date.slice(5)}</span>
+      <a class="open" href="${vsBlob(sha)}" target="_blank" rel="noopener" title="在 GitHub 查看该节点代码">↗</a>
+    </div>`;
+  }).join('');
+}
+
+async function vsLoadCommits(branch){
+  VS.branch = branch;
+  vsRenderBranches();
+  document.getElementById('vsCommits').innerHTML = '<div class="vsempty">正在读取提交…</div>';
+  try {
+    const list = await vsJSON('https://api.github.com/repos/' + VS_REPO + '/commits?sha=' + encodeURIComponent(branch) + '&per_page=30');
+    VS.commits = list;
+  } catch (e) {
+    VS.commits = [];
+    vsTip('无法读取提交列表（网络或 API 受限），可改用在线地址查看该分支');
+  }
+  vsRenderCommits();
+}
+
+async function vsInit(){
+  if (VS.ready) return;
+  document.getElementById('vsBranches').innerHTML = '<div class="vsempty">正在读取分支…</div>';
+  try {
+    const list = await vsJSON('https://api.github.com/repos/' + VS_REPO + '/branches?per_page=100');
+    VS.branches = list.map(b => ({ name: b.name }));
+  } catch (e) {
+    VS.branches = VS_FALLBACK.map(name => ({ name }));
+    vsTip('离线或 API 不可达：仅列出已知分支，提交节点需要联网读取');
+  }
+  VS.ready = true;
+  const want = sessionStorage.getItem('vsBranch') || 'main';
+  const pick = VS.branches.find(b => b.name === want) || VS.branches[0] || { name: 'main' };
+  await vsLoadCommits(pick.name);
+}
+
+async function vsLoadNode(sha, msg){
+  if (!sha) return;
+  VS.busy = true;
+  sessionStorage.setItem('vsNode', sha);
+  sessionStorage.setItem('vsBranch', VS.branch);
+  document.getElementById('vsNodeName').textContent = msg ? msg.slice(0, 18) : sha.slice(0, 7);
+  document.getElementById('vsPreviewSha').textContent = sha.slice(0, 7);
+  const url = vsCDN(sha);
+  document.getElementById('vsPreviewNew').href = vsBlob(sha);
+  document.getElementById('vsPreviewGo').setAttribute('data-sha', sha);
+  document.getElementById('vsPreview').style.display = 'flex';
+  document.getElementById('vsPreviewEmpty').style.display = 'none';
+  document.querySelector('.vsd').classList.add('pv');
+  const fr = document.getElementById('vsFrame');
+  vsTip('正在载入 ' + sha.slice(0, 7) + ' 的代码…');
+  try {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let html = await r.text();
+    // 预览用 srcdoc 渲染（jsDelivr 对 html 返回 text/plain，不能直接当 iframe 源）；
+    // 沙箱源不便用本机存储，这里注入一份内存版 storage，避免页面因取不到 localStorage 报错
+    const base = '<base href="' + url.replace(/[^/]*$/, '') + '">';
+    const shim = '<script>(function(){var m={};var api={getItem:function(k){return (k in m)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};try{Object.defineProperty(api,"length",{get:function(){return Object.keys(m).length}})}catch(e){};try{Object.defineProperty(window,"localStorage",{value:api,configurable:true})}catch(e){};try{Object.defineProperty(window,"sessionStorage",{value:api,configurable:true})}catch(e){}})();<\/script>';
+    html = html.replace(/<head([^>]*)>/i, '<head$1>' + base + shim);
+    fr.removeAttribute('src');
+    fr.srcdoc = html;
+    vsTip('预览中：' + sha.slice(0, 7) + '（确认后点右上「在本页打开」切到该节点）');
+  } catch (e) {
+    fr.src = url;
+    vsTip('预览载入失败：' + e.message + '，已改为直接打开在线地址');
+  }
+  VS.busy = false;
+  vsRenderCommits();
+}
+
+// 另存为该版本：把该节点的页面代码存成本地文件，等价于「切换到该节点代码」
+async function vsSaveNode(sha){
+  if (!sha) return;
+  const url = vsCDN(sha);
+  try {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const txt = await r.text();
+    const blob = new Blob([txt], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '健康乡镇数字画像-' + sha.slice(0, 7) + '.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    vsTip('已导出该节点代码：健康乡镇数字画像-' + sha.slice(0, 7) + '.html（可直接打开使用）');
+  } catch (e) {
+    vsTip('导出失败：' + e.message + '；可点「GitHub 源码」手动保存');
+  }
+}
+
+(function bindVersionPanel(){
+  const mask = document.getElementById('vsMask');
+  const close = () => mask.classList.remove('on');
+  document.getElementById('btnVersions').onclick = () => {
+    mask.classList.add('on');
+    vsInit();
+  };
+  document.getElementById('vsX').onclick = close;
+  document.getElementById('vsClose').onclick = close;
+  document.getElementById('vsRefresh').onclick = () => { VS.ready = false; VS.commits = []; vsInit(); };
+  mask.addEventListener('click', e => { if (e.target === mask) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  mask.addEventListener('click', e => {
+    const br = e.target.closest('.vsbr');
+    if (br) { vsLoadCommits(br.dataset.br); return; }
+    if (e.target.closest('#vsPreviewGo')) {
+      vsSaveNode(e.target.closest('#vsPreviewGo').getAttribute('data-sha'));
+      return;
+    }
+    if (e.target.closest('#vsPreviewBack')) {
+      document.querySelector('.vsd').classList.remove('pv');
+      return;
+    }
+    if (e.target.closest('.vscm .open')) return;      // ↗ 交给浏览器新标签打开
+    const cm = e.target.closest('.vscm');
+    if (cm) vsLoadNode(cm.dataset.sha, cm.querySelector('.msg').textContent);
+  });
+})();
 </script></body></html>
