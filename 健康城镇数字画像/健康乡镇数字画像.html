@@ -124,6 +124,12 @@
   .dsbar{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;}
   .dsbar select{font-size:11.5px;padding:3px 6px;border:1px solid #DCE4EE;border-radius:2px;color:var(--navy-d);background:#fff;max-width:230px;outline:none;}
   .imp-level{font-size:12px;padding:5px 6px;border:1px solid #CFDAE8;border-radius:2px;color:var(--navy);background:#fff;outline:none;}
+  .lvlsw{display:flex;gap:4px;flex-wrap:wrap;}
+  .lvlsw b{font-weight:500;font-size:11px;padding:3px 10px;border-radius:2px;background:#F2F5F9;
+       color:var(--ink-2);cursor:pointer;line-height:1.5;border:1px solid var(--line);}
+  .lvlsw b.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .rlv{display:inline-block;margin-left:6px;font-size:10px;color:var(--ink-3);background:var(--navy-l);
+       border-radius:2px;padding:0 5px;line-height:15px;}
   /* ── 指标对比：左右对开的条形图（蓝=当前地区，绿=对比地区） ── */
   .cmp-h{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);padding:2px 2px 7px;
        border-bottom:1px solid var(--line);margin-bottom:6px;}
@@ -505,18 +511,44 @@ function loadDatasets() {
 function persistDatasets() {
   try { localStorage.setItem(LS_DATASETS, JSON.stringify(STORE)); } catch (e) {}
 }
-// 把当前编辑中的模型写回活动数据集并落盘
+
+// 把多份数据集合并成统一视图：地区保留来源元信息，指标按名称取并集、缺项记 0
+function mergeDatasets(recs) {
+  const indMap = new Map();
+  const townMeta = [], townRows = [];
+  recs.forEach(ds => {
+    (ds.towns || []).forEach((name, j) => {
+      townMeta.push({ name, dsId: ds.id, level: ds.level, dsLabel: ds.label });
+      const row = new Map();
+      (ds.indicators || []).forEach(ind => row.set(ind.name, Number(ind.scores[j]) || 0));
+      townRows.push(row);
+    });
+    (ds.indicators || []).forEach(ind => { if (!indMap.has(ind.name)) indMap.set(ind.name, ind); });
+  });
+  const indicators = Array.from(indMap.values()).map(t => ({
+    cat: t.cat, name: t.name, mode: t.mode, score: t.score, scores: []
+  }));
+  indicators.forEach(ind => { ind.scores = townRows.map(row => row.get(ind.name) || 0); });
+  return { towns: townMeta.map(m => m.name), townMeta, indicators };
+}
+// 合并视图下，把每个地区的得分按来源数据集写回并落盘
 function persistActive() {
-  const rec = STORE.datasets[STORE.activeId];
-  if (rec) { rec.towns = MODEL.towns; rec.indicators = MODEL.indicators; }
+  const byDs = {};
+  MODEL.townMeta.forEach((m, j) => { (byDs[m.dsId] = byDs[m.dsId] || []).push(j); });
+  Object.entries(byDs).forEach(([dsId, js]) => {
+    const rec = STORE.datasets[dsId];
+    if (!rec) return;
+    rec.towns = js.map(j => MODEL.towns[j]);
+    rec.indicators = MODEL.indicators.map(ind => ({
+      cat: ind.cat, name: ind.name, mode: ind.mode, score: ind.score,
+      scores: js.map(j => Number(ind.scores[j]) || 0)
+    }));
+  });
   persistDatasets();
 }
 
 let STORE = loadDatasets();
-let MODEL = (() => {
-  const rec = STORE.datasets[STORE.activeId];
-  return { towns: cloneModel(rec.towns), indicators: cloneModel(rec.indicators) };
-})();
+let MODEL = mergeDatasets(Object.values(STORE.datasets));
 
 // 由 derive() 统一算出的派生量，任何数据改动后重算一次
 let NAMES = [], RATES = [], MAXV = [], MINV = [], AVGV = [];
@@ -526,6 +558,7 @@ let colorMode = 'mode';      // 玫瑰图配色：mode = 按检查方式（默�
 let SHAPE = 'drop';          // 玫瑰图形状：drop = 水滴（宽圆圆角瓣），blade = 叶瓣（细长柳叶）
 let detailGroup = 'mode';    // 指标明细默认按检查方式分组，可切回按指标分类
 let detailSort = 'group';    // group = 分组展示；asc/desc = 按当前地区得分率升/降序平铺（不显示分组标题）
+let viewLevel = 'prov';      // 排名展示层级：prov = 省（合并市/县区/乡镇全部数据集），city/county/town = 仅对应层级数据集
 
 function rateOf(ind, j) {
   const full = Number(ind.score) || 0;
@@ -559,11 +592,11 @@ function derive() {
   });
 
   ranked = MODEL.towns.map((name, j) => ({
-    name,
+    name, j,
     total: MODEL.indicators.reduce((s, d) => s + (Number(d.scores[j]) || 0), 0)
   })).sort((a, b) => b.total - a.total);
 
-  const keep = current && ranked.find(t => t.name === current.name);
+  const keep = current && ranked.find(t => t.name === current.name && t.j === current.j);
   current = keep || ranked[0];
 }
 
@@ -580,7 +613,7 @@ const POLAR = {
 };
 
 function buildOption(town) {
-  const idx = Math.max(0, MODEL.towns.indexOf(town.name));
+  const idx = town.j != null ? town.j : Math.max(0, MODEL.towns.indexOf(town.name));
   return {
     animationDuration: 700,
     tooltip: {
@@ -693,7 +726,7 @@ function drawCompareLines() {
 
   // 叶瓣形状：每片花瓣本身是一片柳叶——根部收尖 → 中部最鼓 → 尖端收尖，画在叠加画布上
   if (SHAPE === 'blade') {
-    const ti = Math.max(0, MODEL.towns.indexOf(current.name));
+    const ti = current.j != null ? current.j : Math.max(0, MODEL.towns.indexOf(current.name));
     const half = STEP / 2;
     MODEL.indicators.forEach((d, i) => {
       const a0 = i * STEP;
@@ -773,36 +806,56 @@ let REGIONS = [];
 const REGION_SEL = { prov: new Set(), city: new Set(), county: new Set(), town: new Set() };
 let openRegionLv = null, regionQuery = {};
 
-function levelOfName(s) {
-  if (/省$|自治区$|特别行政区$/.test(s)) return 0;
-  if (/市$|自治州$|地区$|盟$/.test(s)) return 1;
-  if (/区$|县$|旗$/.test(s)) return 2;
-  if (/镇$|乡$|街道$|苏木$/.test(s)) return 3;
-  return 2;
+// 取名称后缀对应的层级：prov 省 / city 市 / county 县区 / town 乡镇
+function suffixLevel(p) {
+  if (/省$|自治区$|特别行政区$/.test(p)) return 'prov';
+  if (/镇$|乡$|街道$|苏木$/.test(p)) return 'town';
+  if (/区$|县$|旗$/.test(p)) return 'county';
+  if (/市$|自治州$|地区$|盟$/.test(p)) return 'city';
+  return 'county';
 }
-function parseRegion(name) {
+function putRegion(r, part, lv) {
+  if (lv === 'prov') r.prov = part;
+  else if (lv === 'town') r.town = part;
+  else if (lv === 'county') r.county = part;
+  else r.city = part;
+}
+function parseRegion(name, dsLevel) {
   const r = { prov: '', city: '', county: '', town: '' };
   const s = String(name || '').trim();
-  const m = s.match(/^(.+?(?:省|市|县|区|旗))(.+?(?:镇|乡|街道|苏木))$/);
-  if (m && levelOfName(m[1]) >= 1) {
-    const li = levelOfName(m[1]);
-    r[REG_LEVELS[li].k] = m[1];
-    r.town = m[2];
-    return r;
-  }
+  // 上级（省/市/县/区）+ 本级乡镇：如 宁海县力洋镇、建德市大洋镇
+  let m = s.match(/^(.+?(?:省|市|县|区|旗))(.+?(?:镇|乡|街道|苏木))$/);
+  if (m) { putRegion(r, m[1], suffixLevel(m[1])); r.town = m[2]; return r; }
+  // 地级市 + 县级市：如 嘉兴市桐乡市
+  m = s.match(/^(.+?市)(.+?市)$/);
+  if (m) { r.city = m[1]; r.county = m[2]; return r; }
+  // 上级市/省 + 本级区/县：如 杭州市西湖区
+  m = s.match(/^(.+?(?:省|市|自治区|自治州|地区|盟))(.+?(?:区|县|旗))$/);
+  if (m) { putRegion(r, m[1], suffixLevel(m[1])); r.county = m[2]; return r; }
   if (/[\/-]/.test(s)) {
-    let next = 0;
     s.split(/[\/-]/).filter(Boolean).forEach(part => {
-      const li = Math.max(levelOfName(part), next);
-      r[REG_LEVELS[Math.min(li, 3)].k] = part;
-      next = Math.min(li + 1, 3);
+      const lv = suffixLevel(part);
+      const idx = lv === 'prov' ? 0 : lv === 'city' ? 1 : lv === 'county' ? 2 : 3;
+      r[REG_LEVELS[idx].k] = part;
     });
     return r;
   }
-  r[REG_LEVELS[levelOfName(s)].k] = s;
+  // 裸名：带「市」后缀的县级市按数据集层级兜底归位
+  const lv = suffixLevel(s);
+  if (lv === 'city' && dsLevel === 'county') r.county = s;
+  else if (lv === 'city' && dsLevel === 'town') r.town = s;
+  else putRegion(r, s, lv);
   return r;
 }
-function rebuildRegions() { REGIONS = MODEL.towns.map(parseRegion); }
+function rebuildRegions() {
+  REGIONS = MODEL.townMeta.map((m, j) => parseRegion(MODEL.towns[j], m.level));
+}
+
+// 层级筛选：省（全部）合并三类数据集；市/县区/乡镇只显示对应层级数据集
+function passesLevel(idx) {
+  if (viewLevel === 'prov') return true;
+  return (MODEL.townMeta[idx] || {}).level === viewLevel;
+}
 
 function passesRegion(idx, skipKey) {
   const r = REGIONS[idx] || {};
@@ -851,22 +904,23 @@ function regionBarHTML() {
   return html + '</div></div>';
 }
 
-function datasetBarHTML() {
-  const recs = Object.values(STORE.datasets);
-  return `<div class="dsbar"><span class="ds-t">数据集</span>
-    <select id="dsSel">${recs.map(r => `<option value="${r.id}"${r.id === STORE.activeId ? ' selected' : ''}>${dsLevelLabel(r.level)} · ${esc(r.label)}（${r.towns.length} 个）</option>`).join('')}</select></div>`;
+function levelBarHTML() {
+  const items = [['prov', '省（全部）'], ['city', '市'], ['county', '县区'], ['town', '乡镇']];
+  return `<div class="dsbar"><span class="ds-t">层级</span><div class="lvlsw">`
+    + items.map(([k, lb]) => `<b data-level="${k}" class="${viewLevel === k ? 'on' : ''}">${lb}</b>`).join('')
+    + `</div></div>`;
 }
 
-// 地区排名：筛选栏 + 列表（排名沿用全局名次，便于对照总榜）
+// 地区排名：层级栏 + 区划筛选栏 + 列表（排名沿用全局名次，便于对照总榜）
 function updateRank() {
   const el = document.getElementById('panelRank');
   if (!el) return;
   rebuildRegions();
   if (el.querySelector('.dsbar') && el.querySelector('.rf') && el.querySelector('.rank-list')) {
-    el.querySelector('.dsbar').outerHTML = datasetBarHTML();
+    el.querySelector('.dsbar').outerHTML = levelBarHTML();
     el.querySelector('.rf').outerHTML = regionBarHTML();
   } else {
-    el.innerHTML = datasetBarHTML() + regionBarHTML() + '<div class="rank-list"></div>';
+    el.innerHTML = levelBarHTML() + regionBarHTML() + '<div class="rank-list"></div>';
   }
   updateRankList();
 }
@@ -877,19 +931,20 @@ function updateRankList() {
   const box = el.querySelector('.rank-list') || el;
   const mx = Math.max.apply(null, ranked.map(t => t.total).concat([1]));
   const n = ranked.length;
-  const rows = ranked.map((t, i) => ({ t, i })).filter(x => passesRegion(MODEL.towns.indexOf(x.t.name)));
+  const rows = ranked.map((t, i) => ({ t, i })).filter(x => passesLevel(x.t.j) && passesRegion(x.t.j));
   if (!rows.length) {
-    box.innerHTML = '<div class="det-cat" style="border-left-color:#8A97A2">当前行政区划条件下暂无地区</div>';
+    box.innerHTML = '<div class="det-cat" style="border-left-color:#8A97A2">当前层级 / 行政区划条件下暂无地区</div>';
     return;
   }
   box.innerHTML = rows.map(({ t, i }) => {
     const tone = rankTone(i, n);
     const cls = i === 0 ? ' r1' : i === 1 ? ' r2' : i === 2 ? ' r3' : '';
     const valColor = i === 0 ? '#96702A' : 'rgb(' + tone.c + ')';
+    const meta = MODEL.townMeta[t.j] || {};
     return `
-    <div class="rank-row ${t.name === current.name ? 'on' : ''}" data-town="${esc(t.name)}">
+    <div class="rank-row ${t.name === current.name && t.j === current.j ? 'on' : ''}" data-town="${esc(t.name)}" data-j="${t.j}">
       <div class="rk${cls}">${i+1}</div>
-      <div class="nm">${esc(t.name)}</div>
+      <div class="nm">${esc(t.name)}<span class="rlv">${dsLevelLabel(meta.level)}</span></div>
       <div class="bar"><span style="width:${(t.total / mx * 100).toFixed(1)}%;background:linear-gradient(90deg,${tone.a},${tone.b})"></span></div>
       <div class="val" style="color:${valColor}">${t.total.toFixed(2)}</div>
     </div>`;
@@ -914,7 +969,7 @@ function detailRowHTML(d, i, ti) {
 
 function updateDetail() {
   const el = document.getElementById('panelDetail');
-  const ti = Math.max(0, MODEL.towns.indexOf(current.name));
+  const ti = current.j != null ? current.j : Math.max(0, MODEL.towns.indexOf(current.name));
   const inSort = detailSort !== 'group';
   let html = '<div class="dgrp">分组'
     + '<b data-grp="mode" class="' + (!inSort && detailGroup === 'mode' ? 'on' : '') + '">按检查方式</b>'
@@ -942,17 +997,19 @@ function updateDetail() {
   el.innerHTML = html || '<div class="det-cat" style="border-left-color:#8A97A2">暂无指标</div>';
 }
 
-// ── 指标对比：选区两地区，左右对开条形图（蓝=当前，绿=对比） ──
-let cmpTown = null, cmpSort = 'rate';
+// ── 指标对比：选区两地区（可跨数据集），左右对开条形图（蓝=当前，绿=对比） ──
+let cmpIdx = null, cmpSort = 'rate';
 function updateCompare() {
   const el = document.getElementById('panelCompare');
   if (!el) return;
   const towns = MODEL.towns;
   if (towns.length < 2) { el.innerHTML = '<div class="det-cat" style="border-left-color:#8A97A2">至少需要两个地区才能对比</div>'; return; }
-  const ci = Math.max(0, towns.indexOf(current.name));
-  const others = towns.filter((_, j) => j !== ci);
-  if (!cmpTown || cmpTown === current.name || !towns.includes(cmpTown)) cmpTown = others[0];
-  const cj = towns.indexOf(cmpTown);
+  const ci = current.j != null ? current.j : Math.max(0, towns.indexOf(current.name));
+  const others = towns.map((n, j) => ({ n, j })).filter(x => x.j !== ci);
+  let hit = others.find(x => x.j === cmpIdx);
+  if (!hit) hit = others[0];
+  const cj = hit.j;
+  const cmpName = towns[cj];
 
   const rows = MODEL.indicators.map((d, i) => {
     const a = (RATES[i] && RATES[i][ci] ? RATES[i][ci] : 0) * 100;
@@ -967,13 +1024,16 @@ function updateCompare() {
     return `<div class="${cls}"><span style="width:${w.toFixed(1)}%"></span></div>`;
   };
   const head = `<div class="cmp-h"><span>对比地区</span>
-    <select id="cmpSel">${others.map(n => `<option${n === cmpTown ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+    <select id="cmpSel">${others.map(x => {
+      const m = MODEL.townMeta[x.j] || {};
+      return `<option value="${x.j}"${x.j === cj ? ' selected' : ''}>${esc(x.n)}·${dsLevelLabel(m.level)}</option>`;
+    }).join('')}</select>
     <div class="sw"><b data-csort="rate" class="${cmpSort === 'rate' ? 'on' : ''}">得分降序</b><b data-csort="gap" class="${cmpSort === 'gap' ? 'on' : ''}">差距排序</b></div></div>
-    <div class="cmp-lg"><span><i style="background:#2F8FD0"></i>${esc(current.name)}</span><span><i style="background:#1E9E56"></i>${esc(cmpTown)}</span></div>`;
+    <div class="cmp-lg"><span><i style="background:#2F8FD0"></i>${esc(current.name)}</span><span><i style="background:#1E9E56"></i>${esc(cmpName)}</span></div>`;
 
   el.innerHTML = head + rows.map(r => {
     const g = r.gap, gc = g > 0.05 ? '#1E9E56' : g < -0.05 ? '#C0392B' : '#98A3AC';
-    return `<div class="cmp-item" title="${esc(r.d.name)}｜${esc(current.name)}：${r.sa.toFixed(2)}/${r.d.score} 分（${r.a.toFixed(1)}%）｜${esc(cmpTown)}：${r.sb.toFixed(2)}/${r.d.score} 分（${r.b.toFixed(1)}%）">
+    return `<div class="cmp-item" title="${esc(r.d.name)}｜${esc(current.name)}：${r.sa.toFixed(2)}/${r.d.score} 分（${r.a.toFixed(1)}%）｜${esc(cmpName)}：${r.sb.toFixed(2)}/${r.d.score} 分（${r.b.toFixed(1)}%）">
       <div class="cmp-name"><span class="idx">${r.i + 1}</span><span class="n">${esc(r.d.name)}</span><span class="dl" style="color:${gc}">${g >= 0 ? '+' : ''}${g.toFixed(1)}</span></div>
       <div class="cmp-bars"><em class="vl">${r.a.toFixed(1)}</em>${bar(r.a, 'cmp-l')}<div class="cmp-m"></div>${bar(r.b, 'cmp-r')}<em class="vr">${r.b.toFixed(1)}</em></div>
     </div>`;
@@ -999,7 +1059,7 @@ function catList() {
 }
 
 function updateHeader() {
-  const pos = ranked.findIndex(t => t.name === current.name) + 1;
+  const pos = ranked.findIndex(t => t.name === current.name && t.j === current.j) + 1;
   document.getElementById('townName').textContent = current.name;
   document.getElementById('townRank').textContent = '第 ' + pos + ' 名';
   document.getElementById('townScore').textContent = current.total.toFixed(2);
@@ -1009,8 +1069,8 @@ function updateHeader() {
   if (tc) tc.textContent = MODEL.towns.length;
 }
 
-function switchTown(name) {
-  const t = ranked.find(x => x.name === name);
+function switchTown(name, j) {
+  const t = ranked.find(x => x.name === name && (j == null || x.j === j));
   if (!t) return;
   current = t;
   updateHeader(); updateRank(); updateDetail(); updateCompare();
@@ -1028,12 +1088,9 @@ function refreshAll(opts) {
   if (!silent) persistActive();
 }
 
-// 切换数据集：载入已保存的某份模型，重置区划筛选与当前地区
-function applyDataset(id) {
-  const rec = STORE.datasets[id];
-  if (!rec) return;
-  STORE.activeId = id;
-  MODEL = { towns: cloneModel(rec.towns), indicators: cloneModel(rec.indicators) };
+// 依据 STORE 重新合并全部数据集，重置区划筛选与当前地区后整体刷新
+function rebuildMerged() {
+  MODEL = mergeDatasets(Object.values(STORE.datasets));
   current = null;
   REG_LEVELS.forEach(lv => REGION_SEL[lv.k].clear());
   regionQuery = {}; openRegionLv = null;
@@ -1108,22 +1165,27 @@ function chrome(){
   requestAnimationFrame(syncPanelHeight);
 }
 
-// 交互：排名行点击 + 区划重置（事件委托）
+// 交互：层级切换 + 排名行点击 + 区划重置（事件委托）
 const rankPanel = document.getElementById('panelRank');
 rankPanel.addEventListener('click', e => {
+  const lv = e.target.closest('[data-level]');
+  if (lv) {
+    viewLevel = lv.dataset.level;
+    REG_LEVELS.forEach(l => REGION_SEL[l.k].clear());
+    regionQuery = {}; openRegionLv = null;
+    updateRank(); return;
+  }
   if (e.target.closest('[data-rst]')) {
     REG_LEVELS.forEach(lv => REGION_SEL[lv.k].clear());
     regionQuery = {}; openRegionLv = null;
     updateRank(); return;
   }
   const row = e.target.closest('.rank-row');
-  if (row) switchTown(row.dataset.town);
+  if (row) switchTown(row.dataset.town, row.dataset.j == null ? null : +row.dataset.j);
 });
 
 // 行政区划多选：勾选、搜索、展开状态
 rankPanel.addEventListener('change', e => {
-  const ds = e.target.closest('#dsSel');
-  if (ds) { applyDataset(ds.value); return; }
   const ck = e.target.closest('input[type=checkbox]');
   if (!ck || !ck.dataset.lv) return;
   const lv = ck.dataset.lv, set = REGION_SEL[lv];
@@ -1155,7 +1217,7 @@ rankPanel.addEventListener('toggle', e => {
 document.getElementById('panelCompare').addEventListener('change', e => {
   const s = e.target.closest('#cmpSel');
   if (!s) return;
-  cmpTown = s.value;
+  cmpIdx = +s.value;
   updateCompare();
 });
 document.getElementById('panelCompare').addEventListener('click', e => {
@@ -1289,6 +1351,7 @@ TBL.addEventListener('input', e => {
   if (kind === 'town') {
     const old = MODEL.towns[j];
     MODEL.towns[j] = el.value;
+    if (MODEL.townMeta[j]) MODEL.townMeta[j].name = el.value;
     if (current && current.name === old) current.name = el.value;
   } else if (kind === 'name') {
     MODEL.indicators[i].name = el.value;
@@ -1312,6 +1375,7 @@ TBL.addEventListener('click', e => {
     if (MODEL.towns.length <= 1) return tip('至少保留一个乡镇', true);
     const j = +dt.dataset.delTown;
     MODEL.towns.splice(j, 1);
+    MODEL.townMeta.splice(j, 1);
     MODEL.indicators.forEach(d => d.scores.splice(j, 1));
     current = null;
     refreshAll(); renderEditor();
@@ -1338,15 +1402,19 @@ document.getElementById('btnAddInd').onclick = () => {
 };
 
 document.getElementById('btnAddTown').onclick = () => {
-  MODEL.towns.push('新乡镇' + (MODEL.towns.length + 1));
+  const nm = '新乡镇' + (MODEL.towns.length + 1);
+  const src = MODEL.townMeta[0] || {};
+  MODEL.towns.push(nm);
+  MODEL.townMeta.push({ name: nm, dsId: src.dsId || 'builtin', level: src.level || 'town', dsLabel: src.dsLabel || '' });
   MODEL.indicators.forEach(d => d.scores.push(0));
   refreshAll(); renderEditor();
   tip('已新增乡镇列，请录入名称与各项得分');
 };
 
 document.getElementById('btnReset').onclick = () => {
-  STORE.datasets.builtin = { id: 'builtin', level: 'town', label: '内置示例数据', towns: cloneModel(BUILTIN).towns, indicators: cloneModel(BUILTIN).indicators, savedAt: Date.now() };
-  applyDataset('builtin');
+  STORE.datasets = { builtin: { id: 'builtin', level: 'town', label: '内置示例数据', towns: cloneModel(BUILTIN).towns, indicators: cloneModel(BUILTIN).indicators, savedAt: Date.now() } };
+  STORE.activeId = 'builtin';
+  rebuildMerged();
   tip('已恢复内置原始数据');
 };
 
@@ -1427,11 +1495,9 @@ document.getElementById('fileIn').addEventListener('change', e => {
       const label = String(f.name || '').replace(/\.[^.]+$/, '') || (m.towns[0] || '数据集');
       STORE.datasets[id] = { id, level, label, towns: m.towns, indicators: m.indicators, savedAt: Date.now() };
       STORE.activeId = id;
-      MODEL = { towns: m.towns, indicators: m.indicators };
-      current = null;
-      REG_LEVELS.forEach(lv => REGION_SEL[lv.k].clear());
-      refreshAll(); renderEditor(); persistDatasets();
-      tip(`已导入 ${m.indicators.length} 条指标、${m.towns.length} 个${dsLevelLabel(level)}；数据已按「${dsLevelLabel(level)}」类型保存，可在排名页切换`);
+      viewLevel = level;
+      rebuildMerged();
+      tip(`已导入 ${m.indicators.length} 条指标、${m.towns.length} 个${dsLevelLabel(level)}；已按「${dsLevelLabel(level)}」类型保存，可在排名页层级切换`);
     } catch (err) {
       tip('导入失败：' + (err.message || err), true);
     }
