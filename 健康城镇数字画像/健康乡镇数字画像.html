@@ -51,6 +51,7 @@
   .dgrp b{font-weight:500;font-size:11px;padding:2px 10px;border-radius:2px;background:#F2F5F9;
        color:var(--ink-2);cursor:pointer;line-height:1.5;border:1px solid var(--line);}
   .dgrp b.on{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .dsep{color:#C3D2E0;margin:0 2px;}
   .mtag{font-size:10px;padding:0 5px;border:1px solid;border-radius:2px;line-height:15px;
        white-space:nowrap;flex:0 0 auto;background:#fff;}
   .right{flex:0 0 330px;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
@@ -119,6 +120,10 @@
   .rfl input{accent-color:#17456F;flex:0 0 auto;}
   .rfl .empty{font-size:11px;color:var(--ink-3);padding:4px 2px;}
   .rfl .tag{margin-left:auto;font-size:10px;color:var(--ink-3);font-family:Menlo,monospace;}
+  /* ── 数据集切换 ── */
+  .dsbar{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;}
+  .dsbar select{font-size:11.5px;padding:3px 6px;border:1px solid #DCE4EE;border-radius:2px;color:var(--navy-d);background:#fff;max-width:230px;outline:none;}
+  .imp-level{font-size:12px;padding:5px 6px;border:1px solid #CFDAE8;border-radius:2px;color:var(--navy);background:#fff;outline:none;}
   /* ── 指标对比：左右对开的条形图（蓝=当前地区，绿=对比地区） ── */
   .cmp-h{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);padding:2px 2px 7px;
        border-bottom:1px solid var(--line);margin-bottom:6px;}
@@ -259,6 +264,11 @@
       <div class="eh-title">数据维护<span class="eh-sub">表格按「指标名称 / 分值 / 指标分类 / 检查方式 / 乡镇名称 + 各项得分」录入，改动即时生效并自动保存在本机；检查方式为自由文本，按录入内容自动分组与配色。导入表表头需含「指标名称」「总分值」（可选「指标分类」「检查方式」），其后各列即乡镇</span></div>
       <div class="eh-tools">
         <label class="btn" for="fileIn">导入 Excel</label>
+        <select id="importLevel" title="本次导入文件的类型" class="imp-level">
+          <option value="city">市</option>
+          <option value="county">县区</option>
+          <option value="town" selected>乡镇</option>
+        </select>
         <input type="file" id="fileIn" accept=".xlsx,.xls,.csv" hidden="">
         <button class="btn" id="btnExport">导出 Excel</button>
         <button class="btn primary" id="btnSaveFile">写回原文件</button>
@@ -453,27 +463,60 @@ const BUILTIN = {
 };
 
 function cloneModel(m) { return JSON.parse(JSON.stringify(m)); }
-function loadModel() {
+
+// ── 多数据集：每份导入文件按「市 / 县区 / 乡镇」类型分别保存，可随时切换 ──
+const LS_DATASETS = 'healthTownPortrait/v2/datasets';
+const DS_LEVELS = [
+  { k: 'city', label: '市' }, { k: 'county', label: '县区' }, { k: 'town', label: '乡镇' }
+];
+function dsLevelLabel(k) { const l = DS_LEVELS.find(x => x.k === k); return l ? l.label : '乡镇'; }
+
+function loadLegacyModel() {
   try {
     const raw = localStorage.getItem(LS_KEY);
     if (!raw) return null;
     const m = JSON.parse(raw);
     if (!(m && m.tag === LS_TAG && Array.isArray(m.towns) && Array.isArray(m.indicators))) return null;
-    m.indicators.forEach(d => {
-      if (!d.mode) d.mode = defaultMode(d.cat, d.name);
-    });
+    m.indicators.forEach(d => { if (!d.mode) d.mode = defaultMode(d.cat, d.name); });
     return m;
   } catch (e) { return null; }
 }
-function saveModel() {
+
+function loadDatasets() {
+  let store = null;
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify({
-      tag: LS_TAG, towns: MODEL.towns, indicators: MODEL.indicators
-    }));
+    const raw = localStorage.getItem(LS_DATASETS);
+    if (raw) { const m = JSON.parse(raw); if (m && m.datasets && typeof m.datasets === 'object') store = m; }
   } catch (e) {}
+  if (!store) store = { activeId: null, datasets: {} };
+  const legacy = loadLegacyModel();
+  if (legacy && !Object.keys(store.datasets).length) {
+    const id = 'legacy-' + Date.now().toString(36);
+    store.datasets[id] = { id, level: 'town', label: '旧版导入数据', towns: legacy.towns, indicators: legacy.indicators, savedAt: Date.now() };
+    store.activeId = id;
+  }
+  if (!store.datasets.builtin) {
+    store.datasets.builtin = { id: 'builtin', level: 'town', label: '内置示例数据', towns: cloneModel(BUILTIN).towns, indicators: cloneModel(BUILTIN).indicators, savedAt: Date.now() };
+  }
+  if (!store.datasets[store.activeId]) store.activeId = Object.keys(store.datasets)[0];
+  return store;
 }
 
-let MODEL = loadModel() || cloneModel(BUILTIN);
+function persistDatasets() {
+  try { localStorage.setItem(LS_DATASETS, JSON.stringify(STORE)); } catch (e) {}
+}
+// 把当前编辑中的模型写回活动数据集并落盘
+function persistActive() {
+  const rec = STORE.datasets[STORE.activeId];
+  if (rec) { rec.towns = MODEL.towns; rec.indicators = MODEL.indicators; }
+  persistDatasets();
+}
+
+let STORE = loadDatasets();
+let MODEL = (() => {
+  const rec = STORE.datasets[STORE.activeId];
+  return { towns: cloneModel(rec.towns), indicators: cloneModel(rec.indicators) };
+})();
 
 // 由 derive() 统一算出的派生量，任何数据改动后重算一次
 let NAMES = [], RATES = [], MAXV = [], MINV = [], AVGV = [];
@@ -482,6 +525,7 @@ let STEP = 360, ranked = [], current = null;
 let colorMode = 'mode';      // 玫瑰图配色：mode = 按检查方式（默认），cat = 按指标分类
 let SHAPE = 'drop';          // 玫瑰图形状：drop = 水滴（宽圆圆角瓣），blade = 叶瓣（细长柳叶）
 let detailGroup = 'mode';    // 指标明细默认按检查方式分组，可切回按指标分类
+let detailSort = 'group';    // group = 分组展示；asc/desc = 按当前地区得分率升/降序平铺（不显示分组标题）
 
 function rateOf(ind, j) {
   const full = Number(ind.score) || 0;
@@ -807,15 +851,22 @@ function regionBarHTML() {
   return html + '</div></div>';
 }
 
+function datasetBarHTML() {
+  const recs = Object.values(STORE.datasets);
+  return `<div class="dsbar"><span class="ds-t">数据集</span>
+    <select id="dsSel">${recs.map(r => `<option value="${r.id}"${r.id === STORE.activeId ? ' selected' : ''}>${dsLevelLabel(r.level)} · ${esc(r.label)}（${r.towns.length} 个）</option>`).join('')}</select></div>`;
+}
+
 // 地区排名：筛选栏 + 列表（排名沿用全局名次，便于对照总榜）
 function updateRank() {
   const el = document.getElementById('panelRank');
   if (!el) return;
   rebuildRegions();
-  if (el.querySelector('.rf') && el.querySelector('.rank-list')) {
+  if (el.querySelector('.dsbar') && el.querySelector('.rf') && el.querySelector('.rank-list')) {
+    el.querySelector('.dsbar').outerHTML = datasetBarHTML();
     el.querySelector('.rf').outerHTML = regionBarHTML();
   } else {
-    el.innerHTML = regionBarHTML() + '<div class="rank-list"></div>';
+    el.innerHTML = datasetBarHTML() + regionBarHTML() + '<div class="rank-list"></div>';
   }
   updateRankList();
 }
@@ -845,36 +896,49 @@ function updateRankList() {
   }).join('');
 }
 
+function detailRowHTML(d, i, ti) {
+  const rate = RATES[i][ti] * 100;
+  const got = Number(d.scores[ti]) || 0;
+  const mc = modeColor(d.mode);
+  return `<div class="det-row">
+    <div class="det-top">
+      <i style="width:8px;height:8px;border-radius:2px;background:${d.color};display:inline-block"></i>
+      <span class="dn" title="${i + 1}. ${d.name}">${i + 1}. ${d.name}</span>
+      <span class="mtag" style="color:${mc};border-color:${mc}">${d.mode}</span>
+      <span class="dv">${got.toFixed(2)}/${d.score}</span>
+      <span class="dp">${rate.toFixed(1)}%</span>
+    </div>
+    <div class="det-bar"><span style="width:${Math.min(rate,100).toFixed(1)}%"></span></div>
+  </div>`;
+}
+
 function updateDetail() {
   const el = document.getElementById('panelDetail');
   const ti = Math.max(0, MODEL.towns.indexOf(current.name));
+  const inSort = detailSort !== 'group';
   let html = '<div class="dgrp">分组'
-    + '<b data-grp="mode" class="' + (detailGroup === 'mode' ? 'on' : '') + '">按检查方式</b>'
-    + '<b data-grp="cat" class="' + (detailGroup === 'cat' ? 'on' : '') + '">按指标分类</b></div>';
+    + '<b data-grp="mode" class="' + (!inSort && detailGroup === 'mode' ? 'on' : '') + '">按检查方式</b>'
+    + '<b data-grp="cat" class="' + (!inSort && detailGroup === 'cat' ? 'on' : '') + '">按指标分类</b>'
+    + '<span class="dsep">|</span>排序'
+    + '<b data-dsort="group" class="' + (detailSort === 'group' ? 'on' : '') + '">默认</b>'
+    + '<b data-dsort="asc" class="' + (detailSort === 'asc' ? 'on' : '') + '">升序</b>'
+    + '<b data-dsort="desc" class="' + (detailSort === 'desc' ? 'on' : '') + '">降序</b></div>';
 
-  const groups = detailGroup === 'cat' ? catList() : modesInUse();
-  groups.forEach(g => {
-    const rows = MODEL.indicators.map((d, i) => ({ d, i }))
-      .filter(x => (detailGroup === 'cat' ? x.d.cat === g : x.d.mode === g));
-    if (!rows.length) return;
-    const bg = detailGroup === 'cat' ? catBaseColor(g) : modeColor(g);
-    html += `<div class="det-cat" style="border-left-color:${bg}">${g}（${rows.length} 项）</div>`;
-    rows.forEach(({ d, i }) => {
-      const rate = RATES[i][ti] * 100;
-      const got = Number(d.scores[ti]) || 0;
-      const mc = modeColor(d.mode);
-      html += `<div class="det-row">
-        <div class="det-top">
-          <i style="width:8px;height:8px;border-radius:2px;background:${d.color};display:inline-block"></i>
-          <span class="dn" title="${i + 1}. ${d.name}">${i + 1}. ${d.name}</span>
-          <span class="mtag" style="color:${mc};border-color:${mc}">${d.mode}</span>
-          <span class="dv">${got.toFixed(2)}/${d.score}</span>
-          <span class="dp">${rate.toFixed(1)}%</span>
-        </div>
-        <div class="det-bar"><span style="width:${Math.min(rate,100).toFixed(1)}%"></span></div>
-      </div>`;
+  if (inSort) {
+    const rows = MODEL.indicators.map((d, i) => ({ d, i, rate: (RATES[i][ti] || 0) * 100 }));
+    rows.sort((a, b) => detailSort === 'asc' ? a.rate - b.rate : b.rate - a.rate);
+    html += rows.map(x => detailRowHTML(x.d, x.i, ti)).join('');
+  } else {
+    const groups = detailGroup === 'cat' ? catList() : modesInUse();
+    groups.forEach(g => {
+      const rows = MODEL.indicators.map((d, i) => ({ d, i }))
+        .filter(x => (detailGroup === 'cat' ? x.d.cat === g : x.d.mode === g));
+      if (!rows.length) return;
+      const bg = detailGroup === 'cat' ? catBaseColor(g) : modeColor(g);
+      html += `<div class="det-cat" style="border-left-color:${bg}">${g}（${rows.length} 项）</div>`;
+      rows.forEach(({ d, i }) => { html += detailRowHTML(d, i, ti); });
     });
-  });
+  }
   el.innerHTML = html || '<div class="det-cat" style="border-left-color:#8A97A2">暂无指标</div>';
 }
 
@@ -961,7 +1025,19 @@ function refreshAll(opts) {
   chart.setOption(buildOption(current), { notMerge: true });
   updateHeader(); updateRank(); updateDetail(); updateCompare(); drawLegend(); drawCompareLines();
   updateCalcCells();
-  if (!silent) saveModel();
+  if (!silent) persistActive();
+}
+
+// 切换数据集：载入已保存的某份模型，重置区划筛选与当前地区
+function applyDataset(id) {
+  const rec = STORE.datasets[id];
+  if (!rec) return;
+  STORE.activeId = id;
+  MODEL = { towns: cloneModel(rec.towns), indicators: cloneModel(rec.indicators) };
+  current = null;
+  REG_LEVELS.forEach(lv => REGION_SEL[lv.k].clear());
+  regionQuery = {}; openRegionLv = null;
+  refreshAll(); renderEditor(); persistDatasets();
 }
 
 function drawLegend() {
@@ -999,11 +1075,14 @@ document.getElementById('legend').addEventListener('click', e => {
   drawLegend(); updateDetail(); drawCompareLines();
 });
 
-// 指标明细的分组方式：按指标分类 / 按检查方式
+// 指标明细：分组方式 / 排序方式
 document.getElementById('panelDetail').addEventListener('click', e => {
+  const s = e.target.closest('[data-dsort]');
+  if (s) { detailSort = s.dataset.dsort; updateDetail(); return; }
   const b = e.target.closest('[data-grp]');
-  if (!b || b.dataset.grp === detailGroup) return;
+  if (!b) return;
   detailGroup = b.dataset.grp;
+  detailSort = 'group';
   updateDetail();
 });
 
@@ -1043,6 +1122,8 @@ rankPanel.addEventListener('click', e => {
 
 // 行政区划多选：勾选、搜索、展开状态
 rankPanel.addEventListener('change', e => {
+  const ds = e.target.closest('#dsSel');
+  if (ds) { applyDataset(ds.value); return; }
   const ck = e.target.closest('input[type=checkbox]');
   if (!ck || !ck.dataset.lv) return;
   const lv = ck.dataset.lv, set = REGION_SEL[lv];
@@ -1264,9 +1345,8 @@ document.getElementById('btnAddTown').onclick = () => {
 };
 
 document.getElementById('btnReset').onclick = () => {
-  MODEL = cloneModel(BUILTIN);
-  current = null;
-  refreshAll(); renderEditor();
+  STORE.datasets.builtin = { id: 'builtin', level: 'town', label: '内置示例数据', towns: cloneModel(BUILTIN).towns, indicators: cloneModel(BUILTIN).indicators, savedAt: Date.now() };
+  applyDataset('builtin');
   tip('已恢复内置原始数据');
 };
 
@@ -1334,6 +1414,7 @@ document.getElementById('fileIn').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   if (typeof XLSX === 'undefined') return tip('Excel 组件未加载，请联网后刷新页面再试', true);
+  const level = document.getElementById('importLevel').value || 'town';
   const rd = new FileReader();
   rd.onload = ev => {
     try {
@@ -1342,9 +1423,15 @@ document.getElementById('fileIn').addEventListener('change', e => {
       const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
       const m = parseAoa(aoa);
       if (!m) return tip('没识别到「指标名称 / 总分值 / 乡镇」表头，请参考导出的模板格式', true);
-      MODEL = m; current = null;
-      refreshAll(); renderEditor();
-      tip(`已导入 ${m.indicators.length} 条指标、${m.towns.length} 个乡镇`);
+      const id = 'ds-' + Date.now().toString(36);
+      const label = String(f.name || '').replace(/\.[^.]+$/, '') || (m.towns[0] || '数据集');
+      STORE.datasets[id] = { id, level, label, towns: m.towns, indicators: m.indicators, savedAt: Date.now() };
+      STORE.activeId = id;
+      MODEL = { towns: m.towns, indicators: m.indicators };
+      current = null;
+      REG_LEVELS.forEach(lv => REGION_SEL[lv.k].clear());
+      refreshAll(); renderEditor(); persistDatasets();
+      tip(`已导入 ${m.indicators.length} 条指标、${m.towns.length} 个${dsLevelLabel(level)}；数据已按「${dsLevelLabel(level)}」类型保存，可在排名页切换`);
     } catch (err) {
       tip('导入失败：' + (err.message || err), true);
     }
