@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <title>健康乡镇「数字画像」</title>
-
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 <script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   *{box-sizing:border-box;}
@@ -37,10 +37,7 @@
   .cardhead .score b{font-size:20px;color:var(--navy);margin-right:3px;font-family:Menlo,monospace;}
   #chart{position:absolute;left:0;top:0;width:100%;height:100%;}
   .chartbox{position:relative;flex:0 0 auto;height:600px;display:flex;overflow:hidden;}
-  #overlay{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:auto;cursor:crosshair;}
-  #tipbox{position:absolute;display:none;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid #DEE6F0;
-          box-shadow:0 4px 16px rgba(23,69,111,.14);border-radius:2px;padding:9px 12px;color:#22303C;font-size:12px;
-          max-width:260px;z-index:20;line-height:1.6;}
+  #overlay{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;}
   .legend{padding:6px 16px 10px;font-size:11.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:14px;
           align-items:center;border-top:1px solid #EDF1F6;}
   .legend i{display:inline-block;width:9px;height:9px;border-radius:1px;margin-right:5px;vertical-align:0px;
@@ -112,7 +109,6 @@
   .rfd[open] summary{border-color:var(--navy);color:var(--navy-d);background:#F7FAFD;}
   .rfp{position:absolute;left:0;top:calc(100% + 4px);z-index:30;width:172px;background:#fff;
        border:1px solid #CFDAE8;border-radius:2px;box-shadow:0 6px 18px rgba(23,69,111,.14);padding:6px;}
-  .rfp:nth-child(n){}
   .rfd:last-child .rfp,.rfd:nth-child(3) .rfp{left:auto;right:0;}
   .rfp .rpq{width:100%;font-size:11px;padding:4px 6px;border:1px solid #DCE4EE;border-radius:2px;
        color:var(--ink);margin-bottom:5px;outline:none;}
@@ -218,53 +214,6 @@
   .cfgf{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 18px 12px;border-top:1px solid #EDF1F6;}
   .cfgchk{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;cursor:pointer;}
   .cfgbts{display:flex;gap:8px;padding:0 18px 16px;flex-wrap:wrap;}
-  /* ── 版本（分支 / 提交）切换 ── */
-  .hd-tools{display:flex;align-items:center;gap:8px;padding-bottom:2px;}
-  .verbtn{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--navy);background:#fff;
-          border:1px solid #CFDAE8;border-radius:2px;padding:5px 12px;cursor:pointer;}
-  .verbtn:hover{background:var(--navy-l);}
-  .verbtn i{width:7px;height:7px;border-radius:50%;background:#2F8FD0;}
-  .vsm{position:fixed;inset:0;background:rgba(20,32,40,.42);display:none;align-items:center;justify-content:center;z-index:9999;}
-  .vsm.on{display:flex;}
-  .vsb{width:min(1120px,95vw);max-height:84vh;display:flex;flex-direction:column;background:#fff;border-radius:4px;
-       box-shadow:0 18px 50px rgba(15,30,40,.22);overflow:hidden;border-top:3px solid var(--navy);}
-  .vsd{display:grid;grid-template-columns:172px 1fr;gap:14px;padding:12px 18px;overflow:hidden;flex:1 1 auto;min-height:0;}
-  .vsd.pv{grid-template-columns:1fr;min-height:60vh;}
-  .vsd.pv .vsc:nth-child(1),.vsd.pv .vsc:nth-child(2){display:none;}
-  @media (min-width:1040px){ .vsd{grid-template-columns:172px 1fr minmax(300px,42%);} }
-  .vsc{display:flex;flex-direction:column;min-height:0;}
-  .vsc .cfgt{margin-bottom:7px;display:flex;align-items:center;gap:6px;}
-  .vsc .cfgt em{font-style:normal;font-weight:400;font-size:10.5px;color:var(--ink-3);}
-  .vslist{flex:1 1 auto;min-height:0;overflow-y:auto;border:1px solid #E6ECF4;border-radius:2px;
-          scrollbar-width:thin;padding:3px;}
-  .vsbr{font-size:12px;color:var(--ink-2);padding:6px 8px;border-radius:2px;cursor:pointer;display:flex;
-        align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .vsbr:hover{background:#F5F8FC;}
-  .vsbr.on{background:var(--navy-l);color:var(--navy-d);font-weight:700;}
-  .vsbr .dot{width:6px;height:6px;border-radius:50%;background:#B9C6D3;flex:0 0 auto;}
-  .vsbr.on .dot{background:var(--navy);}
-  .vsbr .now{margin-left:auto;font-size:9.5px;color:#7B8794;font-family:Menlo,monospace;}
-  .vscm{display:flex;gap:8px;padding:6px 8px;border-radius:2px;cursor:pointer;border-bottom:1px dashed #EEF2F7;}
-  .vscm:hover{background:#F5F8FC;}
-  .vscm.on{background:var(--navy-l);}
-  .vscm .sha{font-family:Menlo,monospace;font-size:10px;color:#fff;background:#9AAAB8;border-radius:2px;
-       padding:1px 5px;height:16px;flex:0 0 auto;margin-top:1px;}
-  .vscm.on .sha{background:var(--navy);}
-  .vscm .msg{flex:1;min-width:0;font-size:11.5px;color:var(--ink);line-height:1.5;white-space:nowrap;
-       overflow:hidden;text-overflow:ellipsis;}
-  .vscm .meta{font-size:10px;color:var(--ink-3);font-family:Menlo,monospace;flex:0 0 auto;line-height:1.5;}
-  .vscm .open{margin-left:6px;font-size:10px;color:var(--navy);border-bottom:1px dotted #C3D2E0;flex:0 0 auto;}
-  .vsempty{font-size:11px;color:var(--ink-3);padding:10px 8px;line-height:1.7;}
-  .vsf{display:flex;align-items:center;gap:10px;padding:8px 18px 12px;border-top:1px solid #EDF1F6;flex-wrap:wrap;}
-  .vspv{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border:1px solid #E6ECF4;border-radius:2px;overflow:hidden;}
-  .vspv-t{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#F5F8FC;border-bottom:1px solid #E6ECF4;
-       font-size:10.5px;color:var(--ink-3);}
-  .vspv-t .sha{font-family:Menlo,monospace;font-size:10px;color:#fff;background:var(--navy);border-radius:2px;padding:1px 5px;}
-  .vspv-t .pl{margin-left:auto;font-size:10.5px;color:var(--navy);cursor:pointer;border-bottom:1px dotted #C3D2E0;}
-  .vspv-t .pl.go{background:var(--navy);color:#fff;border:none;padding:3px 9px;border-radius:2px;margin-left:0;
-       border-bottom:none;text-decoration:none;}
-  .vspv-t .pl.go:hover{background:var(--navy-d);}
-  #vsFrame{flex:1 1 auto;width:100%;border:0;background:#fff;min-height:360px;}
 </style>
 </head>
 <body>
@@ -276,9 +225,6 @@
       <!-- <div class="sub">数据源：各镇街健康指标得分率统计.xlsx（37 项指标 × 13 个乡镇得分） · 得分率 / 最高 / 平均 / 最低由分值与得分实时计算 · 满分 100 分</div> -->
        <!-- <br> -->
        <div class="sub">健康城镇</div>
-    </div>
-    <div class="hd-tools">
-      <button class="verbtn" id="btnVersions"><i></i>版本 / 分支</button>
     </div>
     <!-- <div class="sub">点击右侧乡镇切换 · 对比线与花瓣同一极坐标，100% 即落在最外圈</div> -->
   </div>
@@ -292,7 +238,6 @@
       <div class="chartbox">
         <div id="chart"></div>
         <canvas id="overlay"></canvas>
-        <div id="tipbox"></div>
       </div>
       <div class="legend" id="legend"></div>
     </div>
@@ -358,49 +303,11 @@
   </div>
 </div>
 
-<!-- ===== 版本切换（仓库分支 / 提交节点） ===== -->
-<div class="vsm" id="vsMask">
-  <div class="vsb">
-    <div class="cfgh">
-      <div class="cfgt h">版本切换<i>选择仓库分支与提交节点，加载该节点的页面代码</i></div>
-      <span class="cfgx" id="vsX">×</span>
-    </div>
-    <div class="vsd">
-      <div class="vsc">
-        <div class="cfgt">分支 <em id="vsRepo">EyeglassCat/bi-chart</em></div>
-        <div class="vslist" id="vsBranches"><div class="vsempty">正在读取分支…</div></div>
-      </div>
-      <div class="vsc">
-        <div class="cfgt">提交节点 <em id="vsBranchName">—</em></div>
-        <div class="vslist" id="vsCommits"><div class="vsempty">请先选择分支</div></div>
-      </div>
-      <div class="vsc">
-        <div class="cfgt">该节点预览 <em id="vsNodeName">未选择</em></div>
-        <div class="vspv" id="vsPreview" style="display:none">
-          <div class="vspv-t">
-            <a class="pl back" id="vsPreviewBack">← 返回列表</a>
-            <span id="vsPreviewSha" class="sha"></span>
-            <a id="vsPreviewNew" class="pl" target="_blank" rel="noopener">GitHub 源码 ↗</a>
-            <a id="vsPreviewGo" class="pl go">另存为该版本</a>
-          </div>
-          <iframe id="vsFrame" title="节点预览"></iframe>
-        </div>
-        <div class="vsempty" id="vsPreviewEmpty">点击左侧提交节点，可在此预览该版本页面代码；确认后可点「另存为该版本」导出该节点代码。</div>
-      </div>
-    </div>
-    <div class="vsf">
-      <span class="tip" id="vsTip">点提交节点即可预览该版本页面代码；确认后可「另存为该版本」导出使用（新节点首次载入稍慢）</span>
-      <button class="btn" id="vsRefresh" style="margin-left:auto">刷新列表</button>
-      <button class="btn ghost" id="vsClose">关闭</button>
-    </div>
-  </div>
-</div>
-
 <div class="foot">
   口径说明：花瓣与三条对比线统一为「得分率」（得分 ÷ 分值，0–100%）；最高 / 平均 / 最低、乡镇总分均由下方数据维护模块中的得分与分值实时计算（平均 = 全部乡镇算术平均，含 0 分）。<br>
   数值说明：最大值 / 平均值 / 最小值在图例、悬停提示与下方三列中均同时给出「原始得分（分）」与「得分率（%）」，原始得分 = 得分率 × 该项分值。<br>
   配色说明：玫瑰图默认按「检查方式」（指标申报 / 暗访检查）上色，可在图例右侧切换为「指标分类」上色；检查方式同时作为标签显示在指标明细里，明细可按指标分类或检查方式分组。<br>
-  叶形说明：玫瑰图按「树叶轮廓」重绘——12 点与 6 点为两个叶尖（半径收窄），3 点与 9 点两侧最鼓，整体呈两端窄、中间鼓的叶形；花瓣按叶形半径绘制，三条对比线共用同一套叶形几何。图例右侧可切换「整叶 / 叶瓣」两种造型：整叶为整幅收成一片叶子，叶瓣为每片花瓣单独长成树叶。
+  对齐说明：最高 / 平均 / 最低三条线按花瓣所用极坐标直接绘制（圆心 50%/50%、半径 86%、自 12 点起顺时针、每格 360/指标数 且落在花瓣中心角），每条线段沿角度细分插值，因此 100% 的线段严格贴在 100 分最外圈、与花瓣同格对齐。
 </div>
 
 <script>
@@ -573,6 +480,7 @@ let NAMES = [], RATES = [], MAXV = [], MINV = [], AVGV = [];
 let PCT_MAX = [], PCT_AVG = [], PCT_MIN = [];
 let STEP = 360, ranked = [], current = null;
 let colorMode = 'mode';      // 玫瑰图配色：mode = 按检查方式（默认），cat = 按指标分类
+let SHAPE = 'drop';          // 玫瑰图形状：drop = 水滴（宽圆圆角瓣），blade = 叶瓣（细长柳叶）
 let detailGroup = 'mode';    // 指标明细默认按检查方式分组，可切回按指标分类
 
 function rateOf(ind, j) {
@@ -617,7 +525,7 @@ function derive() {
 
 derive();
 
-// 叶形玫瑰图改为整幅 Canvas 绘制（不再依赖 ECharts 的极坐标柱状，几何完全可控）
+const chart = echarts.init(document.getElementById('chart'));
 
 // ── 极坐标公共参数：玫瑰图与雷达图共用同一套中心 / 半径 / 角度 ─────────────
 const POLAR = {
@@ -627,73 +535,83 @@ const POLAR = {
   clockwise: true
 };
 
-// ── 树叶轮廓几何 ────────────────────────────────────────────────
-// 叶尖在 12 点与 6 点（纵向），叶身横向最鼓；纵向再乘一次拉伸，整片叶子立起来铺满画布。
-// leafScale(deg) ∈ [1-LEAF_W, 1]：0° / 180° 为叶尖方向（最长），90° / 270° 为中腰宽度。
-const LEAF_P = 0.72;        // 叶缘曲率指数，越大中腰越圆、两端越陡
-const LEAF_W = 0.5;       // 中腰宽度相对叶长的比例（越小叶子越瘦）
-function leafScale(deg) {
-  return 1 - LEAF_W * Math.pow(Math.abs(Math.sin(deg * Math.PI / 180)), LEAF_P);
+function buildOption(town) {
+  const idx = Math.max(0, MODEL.towns.indexOf(town.name));
+  return {
+    animationDuration: 700,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: 'rgba(255,255,255,.97)',
+      borderColor: '#DEE6F0',
+      borderWidth: 1,
+      padding: [9, 12],
+      textStyle: { color: '#22303C', fontSize: 12 },
+      extraCssText: 'box-shadow:0 4px 16px rgba(23,69,111,.14);border-radius:2px;',
+      formatter: p => {
+        if (p.seriesType !== 'bar') return '';
+        const d = MODEL.indicators[p.dataIndex];
+        const rate = RATES[p.dataIndex][idx] * 100;
+        const got  = Number(d.scores[idx]) || 0;
+        const c = catBaseColor(d.cat);
+        return `<div style="font-weight:700;font-size:13px;margin-bottom:2px">${p.dataIndex + 1}. ${d.name}</div>
+          <div style="font-size:11px;color:${c};margin-bottom:6px">${d.cat} · 分值 ${d.score} 分</div>
+          <div style="font-size:15px;font-weight:700;color:${c}">得分率 ${rate.toFixed(1)}%</div>
+          <div style="font-size:11.5px;color:#7B8794;margin-top:2px">得分 ${got.toFixed(2)} / ${d.score} 分</div>
+          <div style="font-size:11px;color:#98A3AC;margin-top:5px;line-height:1.7">
+            最大值 ${rawOf(p.dataIndex, MAXV[p.dataIndex]).toFixed(2)} 分（${(MAXV[p.dataIndex]*100).toFixed(1)}%）<br>
+            平均值 ${rawOf(p.dataIndex, AVGV[p.dataIndex]).toFixed(2)} 分（${(AVGV[p.dataIndex]*100).toFixed(1)}%）<br>
+            最小值 ${rawOf(p.dataIndex, MINV[p.dataIndex]).toFixed(2)} 分（${(MINV[p.dataIndex]*100).toFixed(1)}%）</div>`;
+      }
+    },
+    // ① 玫瑰图：极坐标柱状，柱子从圆心向外，角度方向 = 指标
+    angleAxis: {
+      type: 'category',
+      data: NAMES,
+      startAngle: POLAR.startAngle,
+      clockwise: POLAR.clockwise,
+      boundaryGap: false,      // 不留间隔：每格恰好占 360/37，花瓣中心对齐雷达射线
+      axisLine: { show: false },
+      axisTick: { show: false },
+      // 外圈标序号 1~37，与右侧「指标明细」和雷达射线一一对应
+      axisLabel: { show: true, margin: 9, fontSize: 9, color: '#8C9AAA', interval: 0,
+                   formatter: (v, i) => i + 1 },
+      splitLine: { show: false }
+    },
+    radiusAxis: {
+      min: 0, max: 100,        // 与雷达的 0–100 同刻度
+      splitNumber: 5,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { show: false },
+      splitLine: { show: true, lineStyle: { color: '#EEF3F9', width: 1 } }
+    },
+    polar: { center: POLAR.center, radius: ['0%', POLAR.radius] },
+    series: SHAPE === 'blade' ? [] : [
+      // 花瓣（该镇得分率）——水滴形状：外端圆角
+      {
+        type: 'bar',
+        coordinateSystem: 'polar',
+        barWidth: '100%',
+        silent: false,
+        itemStyle: {
+          color: p => MODEL.indicators[p.dataIndex].color,
+          borderRadius: ['0%', '0%', '50%', '50%']
+        },
+        data: RATES.map((arr, i) => ({ value: arr[idx] * 100 })),
+        z: 2
+      }
+    ],
+    // 最高 / 平均 / 最低三条对比线不再用 radar 组件（其角向排布与花瓣分格不同），
+    // 改由 drawCompareLines() 按同一套极坐标几何直接绘制，见下方。
+  };
 }
 
-// 当前乡镇的得分率（0–100），供花瓣与三条对比线共用
-let VALS = [];
-let TOWN_IDX = 0;
-
-// 沿角度对指标做线性插值，使花瓣边界与对比线严格重合（叶形轮廓因此连续）
-function interpAt(arr, deg) {
-  if (!arr.length) return 0;
-  const f = (((deg % 360) + 360) % 360) / STEP;
-  const i = Math.floor(f) % arr.length;
-  const nv = arr[(i + 1) % arr.length];
-  return arr[i] + (nv - arr[i]) * (f - Math.floor(f));
-}
-// 叶缘平滑：对得分率做环形滑动平均，只用于画轮廓，数值仍按原始得分率显示
-let SMV = [];
-function smoothVals(arr, win) {
-  const n = arr.length;
-  const half = Math.max(0, Math.floor(win / 2));
-  return arr.map((_, i) => {
-    let s = 0, c = 0;
-    for (let k = -half; k <= half; k++) { s += arr[(i + k + n) % n]; c++; }
-    return s / c;
-  });
-}
-// 叶形半径：平滑后的得分率 × 叶形收敛系数（仍以 100 为满刻度）
-function leafRadius(deg) {
-  return Math.max(0, interpAt(SMV.length ? SMV : VALS, deg)) * leafScale(deg);
-}
-
-// ── 悬停提示：按角度命中具体指标，信息结构与原 ECharts 版一致 ────────────
-function tipHTML(i) {
-  const idx = Math.max(0, MODEL.towns.indexOf(current.name));
-  const d = MODEL.indicators[i];
-  if (!d) return '';
-  const rate = RATES[i][idx] * 100;
-  const got  = Number(d.scores[idx]) || 0;
-  const c = catBaseColor(d.cat);
-  return `<div style="font-weight:700;font-size:13px;margin-bottom:2px">${i + 1}. ${d.name}</div>
-    <div style="font-size:11px;color:${c};margin-bottom:6px">${d.cat} · 分值 ${d.score} 分</div>
-    <div style="font-size:15px;font-weight:700;color:${c}">得分率 ${rate.toFixed(1)}%</div>
-    <div style="font-size:11.5px;color:#7B8794;margin-top:2px">得分 ${got.toFixed(2)} / ${d.score} 分</div>
-    <div style="font-size:11px;color:#98A3AC;margin-top:5px;line-height:1.7">
-      最大值 ${rawOf(i, MAXV[i]).toFixed(2)} 分（${(MAXV[i]*100).toFixed(1)}%）<br>
-      平均值 ${rawOf(i, AVGV[i]).toFixed(2)} 分（${(AVGV[i]*100).toFixed(1)}%）<br>
-      最小值 ${rawOf(i, MINV[i]).toFixed(2)} 分（${(MINV[i]*100).toFixed(1)}%）</div>`;
-}
-
-// 三条对比线、花瓣、序号标尺统一在 drawChart() 里按同一套叶形几何绘制
-
-// ── 叶形玫瑰图：花瓣 · 叶形刻度圈 · 序号标尺 · 三条对比线，全在画布上一次画完 ──
-// 半径刻度 = 86% → R = min(w,h)/2*0.86；0° 在 12 点方向，顺时针；每格 360/指标数
+// ── 对比线：叠一层 canvas，按花瓣所用的同一套极坐标几何自己画 ─────────────
+// 花瓣分格 = 每格 360/指标数，第 i 个花瓣中心角 = i*step（barWidth 100%，两侧各占半格）
+// 半径刻度 = polar.radius '86%' → R = min(w,h)/2*0.86，故 100% 必落在最外圈
 const OV = document.getElementById('overlay');
-let HOVER_IDX = -1;
-// 形状模式：petal = 每个花瓣本身是一片树叶（根部与尖端窄、中部鼓）；
-//           whole = 整幅轮廓收成一片树叶（12 点 / 6 点为叶尖）
-let LEAF_MODE = 'petal';
-function shapeScale(deg) { return LEAF_MODE === 'whole' ? leafScale(deg) : 1; }
 
-function drawChart() {
+function drawCompareLines() {
   const w = OV.parentElement.clientWidth;
   const h = OV.parentElement.clientHeight;
   if (!w || !h) return;
@@ -706,110 +624,14 @@ function drawChart() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  const ti = Math.max(0, MODEL.towns.indexOf(current.name));
-  TOWN_IDX = ti;
-  VALS = RATES.map(r => (r[ti] || 0) * 100);
-  SMV = smoothVals(VALS, 7);
-  if (!VALS.length) return;
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 * 0.86;
+  // 本函数的 0° 就对应 12 点方向（即 ECharts 的 startAngle:90），故不再叠加 startAngle
+  const px = (deg, ratio) => [
+    cx + R * ratio * Math.sin(deg * Math.PI / 180),
+    cy - R * ratio * Math.cos(deg * Math.PI / 180)
+  ];
 
-  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 * 0.93;
-  // 纵向拉伸：让叶尖顶到画布上下边，叶子立起来占满竖版版面（横向仍按 R）
-  const sy = LEAF_MODE === 'whole' ? Math.max(1, (h * 0.27) / R) : 1;
-  // 极坐标换算：ratio = 得分率 × 当前形状的收敛系数
-  const px = (deg, pct) => {
-    const ratio = Math.max(pct, 0) * shapeScale(deg) / 100;
-    return [
-      cx + R * ratio * Math.sin(deg * Math.PI / 180),
-      cy - R * ratio * Math.cos(deg * Math.PI / 180) * sy
-    ];
-  };
-
-  // ① 叶形刻度圈：20/40/60/80/100 各画一条同形状的收缩轮廓，像年轮
-  const ringPath = pct => {
-    ctx.beginPath();
-    for (let d = 0; d <= 360; d += 2) {
-      const q = px(d, pct);
-      d === 0 ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]);
-    }
-    ctx.closePath();
-  };
-  ctx.setLineDash([3, 4]);
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = '#EDF2F8';
-  [20, 40, 60, 80].forEach(p => { ringPath(p); ctx.stroke(); });
-  ctx.setLineDash([]);
-  ctx.strokeStyle = '#DFE7F1';
-  ringPath(100); ctx.stroke();
-
-  // ② 花瓣
-  const half = STEP / 2;
-  const samples = Math.max(6, Math.round(half / 1.2));
-  // 整叶模式：把得分率压缩到 55%~100% 区间，叶形轮廓主导，数据只做轻柔起伏
-  const damp = v => 58 + 0.42 * Math.max(0, Math.min(100, v));
-  MODEL.indicators.forEach((d, i) => {
-    ctx.beginPath();
-    if (LEAF_MODE === 'petal') {
-      // 每片花瓣本身是一片树叶：根部收尖 → 中部最鼓 → 尖端收尖
-      const a0 = i * STEP;
-      const len = Math.max(0, VALS[i]);
-      const steps = 26;
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        const wHalf = half * 0.88 * Math.pow(Math.sin(Math.PI * t), 0.72);
-        const q = px(a0 + wHalf, len * t);
-        s === 0 ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]);
-      }
-      for (let s = steps; s >= 0; s--) {
-        const t = s / steps;
-        const wHalf = half * 0.88 * Math.pow(Math.sin(Math.PI * t), 0.72);
-        const q = px(a0 - wHalf, len * t);
-        ctx.lineTo(q[0], q[1]);
-      }
-      ctx.closePath();
-    } else {
-      ctx.moveTo(cx, cy);
-      for (let s = 0; s <= samples; s++) {
-        const deg = i * STEP - half + (2 * half) * s / samples;
-        const q = px(deg, damp(interpAt(SMV.length ? SMV : VALS, deg)));
-        ctx.lineTo(q[0], q[1]);
-      }
-      ctx.closePath();
-    }
-    ctx.fillStyle = d.color;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.5)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-    if (HOVER_IDX === i) {
-      ctx.strokeStyle = 'rgba(23,69,111,.6)';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-    }
-  });
-
-  // ②′ 叶脉：整叶模式下补一条纵向主脉，强化叶片观感
-  if (LEAF_MODE === 'whole') {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - R * sy * 0.99);
-    ctx.lineTo(cx, cy + R * sy * 0.99);
-    ctx.strokeStyle = 'rgba(255,255,255,.6)';
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([]);
-    ctx.stroke();
-  }
-
-  // ③ 序号标尺 1~n：沿角度均布，与右侧「指标明细」编号对应
-  ctx.font = '9px "Microsoft YaHei", Arial, sans-serif';
-  ctx.fillStyle = '#8C9AAA';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const LR = R * 0.985;
-  for (let i = 0; i < NAMES.length; i++) {
-    const a = (i * STEP) * Math.PI / 180;
-    ctx.fillText(String(i + 1), cx + LR * Math.sin(a), cy - LR * Math.cos(a) * sy);
-  }
-
-  // ④ 三条对比线：与花瓣共用同一套叶形几何
+  // 沿角度细分：相邻指标之间按极坐标插值，同为 100% 的段落就成了贴着外圈的圆弧
   const SEG = 10;
   function trace(vals) {
     let started = false;
@@ -817,8 +639,7 @@ function drawChart() {
       const nv = vals[(i + 1) % vals.length];
       for (let s = 0; s < SEG; s++) {
         const t = s / SEG;
-        const val = Math.max(v + (nv - v) * t, 0);
-        const p = px((i + t) * STEP, LEAF_MODE === 'whole' ? 55 + 0.45 * Math.min(100, val) : val);
+        const p = px((i + t) * STEP, Math.max(v + (nv - v) * t, 0) / 100);
         if (started) ctx.lineTo(p[0], p[1]);
         else { ctx.moveTo(p[0], p[1]); started = true; }
       }
@@ -826,71 +647,67 @@ function drawChart() {
     ctx.closePath();
   }
 
+  // 叶瓣形状：每片花瓣本身是一片柳叶——根部收尖 → 中部最鼓 → 尖端收尖，画在叠加画布上
+  if (SHAPE === 'blade') {
+    const ti = Math.max(0, MODEL.towns.indexOf(current.name));
+    const half = STEP / 2;
+    MODEL.indicators.forEach((d, i) => {
+      const a0 = i * STEP;
+      const len = Math.max(0, (RATES[i] && RATES[i][ti] ? RATES[i][ti] : 0) * 100);
+      const steps = 26;
+      ctx.beginPath();
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const wHalf = half * 0.88 * Math.pow(Math.sin(Math.PI * t), 0.72);
+        const q = px(a0 + wHalf, (len / 100) * t);
+        s === 0 ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]);
+      }
+      for (let s = steps; s >= 0; s--) {
+        const t = s / steps;
+        const wHalf = half * 0.88 * Math.pow(Math.sin(Math.PI * t), 0.72);
+        const q = px(a0 - wHalf, (len / 100) * t);
+        ctx.lineTo(q[0], q[1]);
+      }
+      ctx.closePath();
+      ctx.fillStyle = d.color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.5)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    });
+  }
+
+  // ① 37 条分格射线（浅色底纹，与花瓣分界对齐）
+  ctx.beginPath();
+  for (let i = 0; i < NAMES.length; i++) {
+    const a = ((i + 0.5) * STEP) * Math.PI / 180;
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + R * Math.sin(a), cy - R * Math.cos(a));
+  }
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#E3EAF3';
   ctx.setLineDash([]);
+  ctx.stroke();
+
+  // ② 最高线先只铺极淡填充，作为底色
   ctx.beginPath(); trace(PCT_MAX);
-  ctx.fillStyle = 'rgba(192,57,43,.04)';
+  ctx.fillStyle = 'rgba(192,57,43,.05)';
   ctx.fill();
 
+  // ③ 平均（虚线，最底层）
   ctx.beginPath(); trace(PCT_AVG);
   ctx.lineWidth = 1.6; ctx.strokeStyle = '#2E6F95'; ctx.setLineDash([6, 4]); ctx.stroke();
 
+  // ④ 最小（金色实线，次顶）
   ctx.beginPath(); trace(PCT_MIN);
   ctx.lineWidth = 1.8; ctx.strokeStyle = '#D8A22A'; ctx.setLineDash([]); ctx.stroke();
 
+  // ⑤ 最大（朱红实线，置顶）
   ctx.beginPath(); trace(PCT_MAX);
   ctx.lineWidth = 1.8; ctx.strokeStyle = '#C0392B'; ctx.setLineDash([]); ctx.stroke();
 
   ctx.setLineDash([]);
 }
-
-// 兼容原有调用点：drawCompareLines 统一指向新的整幅渲染
-const drawCompareLines = drawChart;
-
-// ── 悬停命中：按角度找指标、按叶形半径判断是否落在花瓣内 ────────────────
-const TIPBOX = document.getElementById('tipbox');
-
-function hitTest(evt) {
-  const rect = OV.getBoundingClientRect();
-  const w = rect.width, h = rect.height;
-  const mx = evt.clientX - rect.left, my = evt.clientY - rect.top;
-  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 * 0.93;
-  const dx = mx - cx, dy = my - cy;
-  const sy = LEAF_MODE === 'whole' ? Math.max(1, (h * 0.27) / R) : 1;
-  const r = Math.hypot(dx, dy / sy);
-  if (r < 8) return -1;
-  let deg = Math.atan2(dx, -dy) * 180 / Math.PI;
-  if (deg < 0) deg += 360;
-  const smooth = SMV.length ? SMV : VALS;
-  const drawn = LEAF_MODE === 'whole'
-    ? (55 + 0.45 * Math.min(100, interpAt(smooth, deg))) * leafScale(deg)
-    : Math.max(0, interpAt(VALS, deg));
-  if (drawn <= 0) return -1;
-  if (r / R * 100 > drawn + 3) return -1;
-  const n = MODEL.indicators.length;
-  return Math.floor(((deg + STEP / 2) % 360) / STEP) % n;
-}
-
-OV.addEventListener('mousemove', evt => {
-  const i = hitTest(evt);
-  if (i !== HOVER_IDX) { HOVER_IDX = i; drawChart(); }
-  if (i < 0) { TIPBOX.style.display = 'none'; return; }
-  TIPBOX.innerHTML = tipHTML(i);
-  TIPBOX.style.display = 'block';
-  const rect = OV.getBoundingClientRect();
-  const b = TIPBOX.getBoundingClientRect();
-  let lx = evt.clientX - rect.left + 16;
-  let ly = evt.clientY - rect.top + 12;
-  if (lx + b.width > rect.width - 4) lx = evt.clientX - rect.left - b.width - 16;
-  if (ly + b.height > rect.height - 4) ly = rect.height - b.height - 6;
-  TIPBOX.style.left = Math.max(4, lx) + 'px';
-  TIPBOX.style.top = Math.max(4, ly) + 'px';
-});
-
-OV.addEventListener('mouseleave', () => {
-  if (HOVER_IDX !== -1) { HOVER_IDX = -1; drawChart(); }
-  TIPBOX.style.display = 'none';
-});
-
 
 // 排名条形配色：第 1 名用政务金，其余由深蓝渐变到浅蓝灰（名次越靠后越淡）
 function rankTone(i, n) {
@@ -917,12 +734,11 @@ function levelOfName(s) {
   if (/市$|自治州$|地区$|盟$/.test(s)) return 1;
   if (/区$|县$|旗$/.test(s)) return 2;
   if (/镇$|乡$|街道$|苏木$/.test(s)) return 3;
-  return 2;   // 无法判断时按「县区」层处理
+  return 2;
 }
 function parseRegion(name) {
   const r = { prov: '', city: '', county: '', town: '' };
   const s = String(name || '').trim();
-  // 1) 名称里带 县/区/市 前缀 + 镇/乡/街道 的组合，如「开化县池淮镇」
   const m = s.match(/^(.+?(?:省|市|县|区|旗))(.+?(?:镇|乡|街道|苏木))$/);
   if (m && levelOfName(m[1]) >= 1) {
     const li = levelOfName(m[1]);
@@ -930,7 +746,6 @@ function parseRegion(name) {
     r.town = m[2];
     return r;
   }
-  // 2) 用 / 或 - 分层的完整地址
   if (/[\/-]/.test(s)) {
     let next = 0;
     s.split(/[\/-]/).filter(Boolean).forEach(part => {
@@ -940,13 +755,11 @@ function parseRegion(name) {
     });
     return r;
   }
-  // 3) 仅一个层级名，按后缀归位
   r[REG_LEVELS[levelOfName(s)].k] = s;
   return r;
 }
 function rebuildRegions() { REGIONS = MODEL.towns.map(parseRegion); }
 
-// 该地区是否落在当前已选的行政区划内（skipKey 用于「本级选项」的级联计算）
 function passesRegion(idx, skipKey) {
   const r = REGIONS[idx] || {};
   return REG_LEVELS.every(lv => {
@@ -958,7 +771,6 @@ function passesRegion(idx, skipKey) {
 
 const REGION_OPEN_HINT = '<b title="行政区划筛选：可逐级多选，选项按上级联动">按行政区划筛选</b>';
 
-// 统计某一层在某地区集合中的可选值（只受上级已选条件约束）
 function regionOptions(lvKey) {
   const li = REG_LEVELS.findIndex(l => l.k === lvKey);
   const map = new Map();
@@ -1104,7 +916,7 @@ function updateCompare() {
   }).join('');
 }
 
-
+// 数据里实际出现的检查方式（按首次出现顺序，用于分组与配色）
 function modesInUse() {
   const out = [];
   MODEL.indicators.forEach(d => {
@@ -1137,13 +949,17 @@ function switchTown(name) {
   const t = ranked.find(x => x.name === name);
   if (!t) return;
   current = t;
-  updateHeader(); updateRank(); updateDetail(); updateCompare(); drawCompareLines();
+  updateHeader(); updateRank(); updateDetail(); updateCompare();
+  chart.setOption(buildOption(t), { notMerge: true });
+  drawCompareLines();
 }
 
 // 数据改动后整体刷新：重算 → 重绘图表/列表/明细/图例 → 保存
 function refreshAll(opts) {
   const silent = opts && opts.silent;
-  derive();  updateHeader(); updateRank(); updateDetail(); drawLegend(); drawCompareLines();
+  derive();
+  chart.setOption(buildOption(current), { notMerge: true });
+  updateHeader(); updateRank(); updateDetail(); updateCompare(); drawLegend(); drawCompareLines();
   updateCalcCells();
   if (!silent) saveModel();
 }
@@ -1159,8 +975,8 @@ function drawLegend() {
     + `<span><i style="background:#D8A22A"></i>最小值</span>`
     + `<span class="lghint">悬停花瓣可见三条线的原始得分（分）与得分率（%）</span>`
     + `<span class="cmodesw">形状`
-    + `<b data-leaf="petal" class="${LEAF_MODE === 'petal' ? 'on' : ''}">叶瓣</b>`
-    + `<b data-leaf="whole" class="${LEAF_MODE === 'whole' ? 'on' : ''}">整叶</b></span>`
+    + `<b data-shape="drop" class="${SHAPE === 'drop' ? 'on' : ''}">水滴</b>`
+    + `<b data-shape="blade" class="${SHAPE === 'blade' ? 'on' : ''}">叶瓣</b></span>`
     + `<span class="cmodesw">配色`
     + `<b data-cmode="mode" class="${colorMode === 'mode' ? 'on' : ''}">检查方式</b>`
     + `<b data-cmode="cat" class="${colorMode === 'cat' ? 'on' : ''}">指标分类</b></span>`;
@@ -1168,17 +984,19 @@ function drawLegend() {
 
 // 配色切换：只改颜色，不重建数据
 document.getElementById('legend').addEventListener('click', e => {
-  const lf = e.target.closest('[data-leaf]');
-  if (lf) {
-    if (lf.dataset.leaf === LEAF_MODE) return;
-    LEAF_MODE = lf.dataset.leaf;
-    drawLegend(); drawChart();
+  const sb = e.target.closest('[data-shape]');
+  if (sb && sb.dataset.shape !== SHAPE) {
+    SHAPE = sb.dataset.shape;
+    chart.setOption(buildOption(current), { notMerge: true });
+    drawLegend(); drawCompareLines();
     return;
   }
   const b = e.target.closest('[data-cmode]');
   if (!b || b.dataset.cmode === colorMode) return;
   colorMode = b.dataset.cmode;
-  derive();  drawLegend(); updateDetail(); drawCompareLines();
+  derive();
+  chart.setOption(buildOption(current), { notMerge: true });
+  drawLegend(); updateDetail(); drawCompareLines();
 });
 
 // 指标明细的分组方式：按指标分类 / 按检查方式
@@ -1202,15 +1020,18 @@ function syncPanelHeight(){
   right.style.height = want + 'px';
 }
 
-function chrome(){  drawCompareLines();                 // 对比线按当前画布尺寸绘制，尺寸变了要重画
+function chrome(){
+  chart.setOption(buildOption(current), { notMerge: true });
+  drawCompareLines();                 // 对比线按当前画布尺寸绘制，尺寸变了要重画
   requestAnimationFrame(drawCompareLines);   // 布局/字体就位后再校一次半径
   updateHeader(); updateRank(); updateDetail(); updateCompare(); drawLegend();
   syncPanelHeight();
   requestAnimationFrame(syncPanelHeight);
 }
 
-// 交互：排名行点击（事件委托）
-document.getElementById('panelRank').addEventListener('click', e => {
+// 交互：排名行点击 + 区划重置（事件委托）
+const rankPanel = document.getElementById('panelRank');
+rankPanel.addEventListener('click', e => {
   if (e.target.closest('[data-rst]')) {
     REG_LEVELS.forEach(lv => REGION_SEL[lv.k].clear());
     regionQuery = {}; openRegionLv = null;
@@ -1221,7 +1042,6 @@ document.getElementById('panelRank').addEventListener('click', e => {
 });
 
 // 行政区划多选：勾选、搜索、展开状态
-const rankPanel = document.getElementById('panelRank');
 rankPanel.addEventListener('change', e => {
   const ck = e.target.closest('input[type=checkbox]');
   if (!ck || !ck.dataset.lv) return;
@@ -1263,6 +1083,7 @@ document.getElementById('panelCompare').addEventListener('click', e => {
   cmpSort = b.dataset.csort;
   updateCompare();
 });
+
 // Tab 切换
 document.querySelectorAll('.tab').forEach(tab => {
   tab.onclick = () => {
@@ -1285,7 +1106,7 @@ document.querySelectorAll('.tab').forEach(tab => {
 })();
 if (current !== ranked[0]) { switchTown(current.name); }
 
-window.addEventListener('resize', () => { drawChart(); syncPanelHeight(); });
+window.addEventListener('resize', () => { chart.resize(); drawCompareLines(); syncPanelHeight(); });
 // 容器尺寸一变化就同步重算：既覆盖窗口缩放，也覆盖首次布局未定时的补绘
 // 用 rAF 合并 + 尺寸比较，避免 resize → 布局变化 → resize 的无限放大
 let __roTick = false, __lastBox = '';
@@ -1300,7 +1121,7 @@ if (window.ResizeObserver) {
       const key = box.clientWidth + 'x' + box.clientHeight;
       if (key === __lastBox) return;
       __lastBox = key;
-      drawChart();
+      chart.resize();
       drawCompareLines();
       syncPanelHeight();
     });
@@ -1705,165 +1526,4 @@ document.getElementById('cfgWrite').addEventListener('click', async () => {
 });
 
 renderEditor();
-
-// ── 版本切换：读取仓库分支 / 提交节点，选中后就地加载该节点代码 ──────────────
-const VS_REPO = 'EyeglassCat/bi-chart';
-const VS_PATH = '健康城镇数字画像/健康乡镇数字画像.html';
-const VS_FALLBACK = ['main', 'feat/general-region', 'feat/leaf-rose'];
-const VS = { branches: [], branch: '', commits: [], ready: false, busy: false };
-
-const vsEnc = () => VS_PATH.split('/').map(encodeURIComponent).join('/');
-const vsCDN = sha => 'https://cdn.jsdelivr.net/gh/' + VS_REPO + '@' + sha + '/' + vsEnc();
-const vsRaw = sha => 'https://raw.githubusercontent.com/' + VS_REPO + '/' + sha + '/' + vsEnc();
-const vsBlob = sha => 'https://github.com/' + VS_REPO + '/blob/' + sha + '/' + vsEnc();
-function vsTip(t){ const el = document.getElementById('vsTip'); if (el) el.textContent = t; }
-function vsDate(s){ return String(s || '').slice(0, 10); }
-
-async function vsJSON(url){
-  const r = await fetch(url, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
-}
-
-function vsRenderBranches(){
-  const box = document.getElementById('vsBranches');
-  if (!VS.branches.length) { box.innerHTML = '<div class="vsempty">没有可用的分支列表</div>'; return; }
-  const now = sessionStorage.getItem('vsBranch');
-  box.innerHTML = VS.branches.map(b =>
-    `<div class="vsbr${b.name === VS.branch ? ' on' : ''}" data-br="${esc(b.name)}">
-       <span class="dot"></span><span>${esc(b.name)}</span>
-       ${b.name === now ? '<span class="now">当前</span>' : ''}</div>`).join('');
-}
-
-function vsRenderCommits(){
-  const box = document.getElementById('vsCommits');
-  document.getElementById('vsBranchName').textContent = VS.branch || '—';
-  if (!VS.commits.length) { box.innerHTML = '<div class="vsempty">该分支暂无提交记录（或离线无法读取）</div>'; return; }
-  const now = sessionStorage.getItem('vsNode');
-  box.innerHTML = VS.commits.map(c => {
-    const sha = c.sha || c.commit && c.commit.sha || '';
-    const msg = ((c.commit && c.commit.message) || '').split('\n')[0];
-    const date = vsDate((c.commit && c.commit.author && c.commit.author.date) || '');
-    return `<div class="vscm${sha === now ? ' on' : ''}" data-sha="${sha}" title="${esc(msg)}">
-      <span class="sha">${sha.slice(0, 7)}</span>
-      <span class="msg">${esc(msg)}</span>
-      <span class="meta">${date.slice(5)}</span>
-      <a class="open" href="${vsBlob(sha)}" target="_blank" rel="noopener" title="在 GitHub 查看该节点代码">↗</a>
-    </div>`;
-  }).join('');
-}
-
-async function vsLoadCommits(branch){
-  VS.branch = branch;
-  vsRenderBranches();
-  document.getElementById('vsCommits').innerHTML = '<div class="vsempty">正在读取提交…</div>';
-  try {
-    const list = await vsJSON('https://api.github.com/repos/' + VS_REPO + '/commits?sha=' + encodeURIComponent(branch) + '&per_page=30');
-    VS.commits = list;
-  } catch (e) {
-    VS.commits = [];
-    vsTip('无法读取提交列表（网络或 API 受限），可改用在线地址查看该分支');
-  }
-  vsRenderCommits();
-}
-
-async function vsInit(){
-  if (VS.ready) return;
-  document.getElementById('vsBranches').innerHTML = '<div class="vsempty">正在读取分支…</div>';
-  try {
-    const list = await vsJSON('https://api.github.com/repos/' + VS_REPO + '/branches?per_page=100');
-    VS.branches = list.map(b => ({ name: b.name }));
-  } catch (e) {
-    VS.branches = VS_FALLBACK.map(name => ({ name }));
-    vsTip('离线或 API 不可达：仅列出已知分支，提交节点需要联网读取');
-  }
-  VS.ready = true;
-  const want = sessionStorage.getItem('vsBranch') || 'main';
-  const pick = VS.branches.find(b => b.name === want) || VS.branches[0] || { name: 'main' };
-  await vsLoadCommits(pick.name);
-}
-
-async function vsLoadNode(sha, msg){
-  if (!sha) return;
-  VS.busy = true;
-  sessionStorage.setItem('vsNode', sha);
-  sessionStorage.setItem('vsBranch', VS.branch);
-  document.getElementById('vsNodeName').textContent = msg ? msg.slice(0, 18) : sha.slice(0, 7);
-  document.getElementById('vsPreviewSha').textContent = sha.slice(0, 7);
-  const url = vsCDN(sha);
-  document.getElementById('vsPreviewNew').href = vsBlob(sha);
-  document.getElementById('vsPreviewGo').setAttribute('data-sha', sha);
-  document.getElementById('vsPreview').style.display = 'flex';
-  document.getElementById('vsPreviewEmpty').style.display = 'none';
-  document.querySelector('.vsd').classList.add('pv');
-  const fr = document.getElementById('vsFrame');
-  vsTip('正在载入 ' + sha.slice(0, 7) + ' 的代码…');
-  try {
-    const r = await fetch(url, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    let html = await r.text();
-    // 预览用 srcdoc 渲染（jsDelivr 对 html 返回 text/plain，不能直接当 iframe 源）；
-    // 沙箱源不便用本机存储，这里注入一份内存版 storage，避免页面因取不到 localStorage 报错
-    const base = '<base href="' + url.replace(/[^/]*$/, '') + '">';
-    const shim = '<script>(function(){var m={};var api={getItem:function(k){return (k in m)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};try{Object.defineProperty(api,"length",{get:function(){return Object.keys(m).length}})}catch(e){};try{Object.defineProperty(window,"localStorage",{value:api,configurable:true})}catch(e){};try{Object.defineProperty(window,"sessionStorage",{value:api,configurable:true})}catch(e){}})();<\/script>';
-    html = html.replace(/<head([^>]*)>/i, '<head$1>' + base + shim);
-    fr.removeAttribute('src');
-    fr.srcdoc = html;
-    vsTip('预览中：' + sha.slice(0, 7) + '（确认后点右上「在本页打开」切到该节点）');
-  } catch (e) {
-    fr.src = url;
-    vsTip('预览载入失败：' + e.message + '，已改为直接打开在线地址');
-  }
-  VS.busy = false;
-  vsRenderCommits();
-}
-
-// 另存为该版本：把该节点的页面代码存成本地文件，等价于「切换到该节点代码」
-async function vsSaveNode(sha){
-  if (!sha) return;
-  const url = vsCDN(sha);
-  try {
-    const r = await fetch(url, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const txt = await r.text();
-    const blob = new Blob([txt], { type: 'text/html;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = '健康乡镇数字画像-' + sha.slice(0, 7) + '.html';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    vsTip('已导出该节点代码：健康乡镇数字画像-' + sha.slice(0, 7) + '.html（可直接打开使用）');
-  } catch (e) {
-    vsTip('导出失败：' + e.message + '；可点「GitHub 源码」手动保存');
-  }
-}
-
-(function bindVersionPanel(){
-  const mask = document.getElementById('vsMask');
-  const close = () => mask.classList.remove('on');
-  document.getElementById('btnVersions').onclick = () => {
-    mask.classList.add('on');
-    vsInit();
-  };
-  document.getElementById('vsX').onclick = close;
-  document.getElementById('vsClose').onclick = close;
-  document.getElementById('vsRefresh').onclick = () => { VS.ready = false; VS.commits = []; vsInit(); };
-  mask.addEventListener('click', e => { if (e.target === mask) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  mask.addEventListener('click', e => {
-    const br = e.target.closest('.vsbr');
-    if (br) { vsLoadCommits(br.dataset.br); return; }
-    if (e.target.closest('#vsPreviewGo')) {
-      vsSaveNode(e.target.closest('#vsPreviewGo').getAttribute('data-sha'));
-      return;
-    }
-    if (e.target.closest('#vsPreviewBack')) {
-      document.querySelector('.vsd').classList.remove('pv');
-      return;
-    }
-    if (e.target.closest('.vscm .open')) return;      // ↗ 交给浏览器新标签打开
-    const cm = e.target.closest('.vscm');
-    if (cm) vsLoadNode(cm.dataset.sha, cm.querySelector('.msg').textContent);
-  });
-})();
 </script></body></html>
