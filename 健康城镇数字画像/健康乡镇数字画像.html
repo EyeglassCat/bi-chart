@@ -95,6 +95,8 @@
   /* ── 数据集 / 层级切换 ── */
   .dsbar{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;}
   .dsbar select{font-size:11.5px;padding:3px 6px;border:1px solid #DCE4EE;border-radius:2px;color:var(--navy-d);background:#fff;max-width:230px;outline:none;}
+  .dsbar .rank-q{flex:1;min-width:0;font-size:11.5px;padding:3px 6px;border:1px solid #DCE4EE;border-radius:2px;color:var(--ink);background:#fff;outline:none;}
+  .dsbar .rank-q:focus{border-color:var(--navy);}
   .imp-level{font-size:12px;padding:5px 6px;border:1px solid #CFDAE8;border-radius:2px;color:var(--navy);background:#fff;outline:none;}
   .rlv{display:inline-block;margin-left:6px;font-size:10px;color:var(--ink-3);background:var(--navy-l);
        border-radius:2px;padding:0 5px;line-height:15px;}
@@ -529,7 +531,8 @@ let STEP = 360, ranked = [], current = null;
 let colorMode = 'mode';      // 玫瑰图配色：mode = 按检查方式（默认），cat = 按指标分类
 let SHAPE = 'drop';          // 玫瑰图形状：drop = 水滴（宽圆圆角瓣），blade = 叶瓣（细长柳叶）
 let detailGroup = 'mode';    // 指标明细默认按检查方式分组，可切回按指标分类
-let detailSort = 'group';    // group = 分组展示；asc/desc = 按当前地区得分率升/降序平铺（不显示分组标题）
+let detailSort = 'group';    // group = 默认分组；grp = 分组内排序；asc/desc = 平铺升降序（不分组标题）
+let rankQuery = '';          // 地区排名框内的名称筛选关键字
 
 function rateOf(ind, j) {
   const full = Number(ind.score) || 0;
@@ -772,11 +775,15 @@ function rankTone(i, n) {
 function datasetBarHTML() {
   const recs = Object.values(STORE.datasets);
   return `<div class="dsbar"><span class="ds-t">数据源</span>
-    <select id="dsSel">${recs.map(r => `<option value="${r.id}"${r.id === STORE.activeId ? ' selected' : ''}>${dsLevelLabel(r.level)} · ${esc(r.label)}（${(r.towns || []).length} 个）</option>`).join('')}</select></div>`;
+    <select id="dsSel">${recs.map(r => `<option value="${r.id}"${r.id === STORE.activeId ? ' selected' : ''}>${dsLevelLabel(r.level)} · ${esc(r.label)}（${(r.towns || []).length} 个）</option>`).join('')}</select>
+    <input id="rankQ" class="rank-q" type="text" placeholder="搜索地区" value="${esc(rankQuery)}"></div>`;
 }
 
-// 排名行（当前数据源内按总分降序）
-function visibleRows() { return ranked; }
+// 排名行（当前数据源内按总分降序，再按名称关键字筛选）
+function visibleRows() {
+  const q = rankQuery.trim();
+  return ranked.filter(t => !q || t.name.indexOf(q) >= 0);
+}
 
 // 切换数据源文件：重建模型、重置当前地区后整体刷新
 function switchDataset(id) {
@@ -784,6 +791,7 @@ function switchDataset(id) {
   STORE.activeId = id;
   MODEL = activeModel();
   current = null;
+  rankQuery = '';
   refreshAll(); renderEditor(); persistDatasets();
 }
 
@@ -812,7 +820,7 @@ function updateRankList() {
   const box = el.querySelector('.rank-list') || el;
   const rows = visibleRows();
   if (!rows.length) {
-    box.innerHTML = '<div class="det-cat" style="border-left-color:#8A97A2">当前数据源暂无地区</div>';
+    box.innerHTML = '<div class="det-cat" style="border-left-color:#8A97A2">' + (rankQuery.trim() ? '没有匹配「' + esc(rankQuery.trim()) + '」的地区' : '当前数据源暂无地区') + '</div>';
     return;
   }
   const mx = Math.max.apply(null, rows.map(x => x.total).concat([1]));
@@ -851,25 +859,27 @@ function detailRowHTML(d, i, ti) {
 function updateDetail() {
   const el = document.getElementById('panelDetail');
   const ti = current.j != null ? current.j : Math.max(0, MODEL.towns.indexOf(current.name));
-  const inSort = detailSort !== 'group';
+  const flatSort = detailSort === 'asc' || detailSort === 'desc';   // 不分组：平铺升降序
   let html = '<div class="dgrp">分组'
-    + '<b data-grp="mode" class="' + (!inSort && detailGroup === 'mode' ? 'on' : '') + '">按检查方式</b>'
-    + '<b data-grp="cat" class="' + (!inSort && detailGroup === 'cat' ? 'on' : '') + '">按指标分类</b>'
+    + '<b data-grp="mode" class="' + (!flatSort && detailGroup === 'mode' ? 'on' : '') + '">按检查方式</b>'
+    + '<b data-grp="cat" class="' + (!flatSort && detailGroup === 'cat' ? 'on' : '') + '">按指标分类</b>'
     + '<span class="dsep">|</span>排序'
-    + '<b data-dsort="group" class="' + (detailSort === 'group' ? 'on' : '') + '">默认</b>'
+    + '<b data-dsort="group" class="' + (detailSort === 'group' ? 'on' : '') + '">默认分组</b>'
+    + '<b data-dsort="grp" class="' + (detailSort === 'grp' ? 'on' : '') + '">分组排序</b>'
     + '<b data-dsort="asc" class="' + (detailSort === 'asc' ? 'on' : '') + '">升序</b>'
     + '<b data-dsort="desc" class="' + (detailSort === 'desc' ? 'on' : '') + '">降序</b></div>';
 
-  if (inSort) {
+  if (flatSort) {
     const rows = MODEL.indicators.map((d, i) => ({ d, i, rate: (RATES[i][ti] || 0) * 100 }));
     rows.sort((a, b) => detailSort === 'asc' ? a.rate - b.rate : b.rate - a.rate);
     html += rows.map(x => detailRowHTML(x.d, x.i, ti)).join('');
   } else {
     const groups = detailGroup === 'cat' ? catList() : modesInUse();
     groups.forEach(g => {
-      const rows = MODEL.indicators.map((d, i) => ({ d, i }))
+      let rows = MODEL.indicators.map((d, i) => ({ d, i, rate: (RATES[i][ti] || 0) * 100 }))
         .filter(x => (detailGroup === 'cat' ? x.d.cat === g : x.d.mode === g));
       if (!rows.length) return;
+      if (detailSort === 'grp') rows.sort((a, b) => b.rate - a.rate);
       const bg = detailGroup === 'cat' ? catBaseColor(g) : modeColor(g);
       html += `<div class="det-cat" style="border-left-color:${bg}">${g}（${rows.length} 项）</div>`;
       rows.forEach(({ d, i }) => { html += detailRowHTML(d, i, ti); });
@@ -1050,6 +1060,12 @@ const rankPanel = document.getElementById('panelRank');
 rankPanel.addEventListener('change', e => {
   const ds = e.target.closest('#dsSel');
   if (ds) switchDataset(ds.value);
+});
+rankPanel.addEventListener('input', e => {
+  const q = e.target.closest('#rankQ');
+  if (!q) return;
+  rankQuery = q.value;
+  updateRankList();
 });
 rankPanel.addEventListener('click', e => {
   const row = e.target.closest('.rank-row');
