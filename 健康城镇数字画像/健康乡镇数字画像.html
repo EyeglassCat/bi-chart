@@ -47,11 +47,12 @@
   .cmodesw b{font-weight:500;font-size:11px;padding:2px 10px;border-radius:2px;background:#F2F5F9;
        color:var(--ink-2);cursor:pointer;line-height:1.5;border:1px solid var(--line);}
   .cmodesw b.on{background:var(--navy);color:#fff;border-color:var(--navy);}
-  .dgrp{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-3);padding:0 2px 8px;}
+  .dgrp{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-3);padding:0 2px 6px;}
+  .dgrp + .dgrp{padding-top:2px;}
+  .dg-label{flex:0 0 auto;font-weight:600;color:var(--navy-d);}
   .dgrp b{font-weight:500;font-size:11px;padding:2px 10px;border-radius:2px;background:#F2F5F9;
        color:var(--ink-2);cursor:pointer;line-height:1.5;border:1px solid var(--line);}
   .dgrp b.on{background:var(--navy);color:#fff;border-color:var(--navy);}
-  .dsep{color:#C3D2E0;margin:0 2px;}
   .mtag{font-size:10px;padding:0 5px;border:1px solid;border-radius:2px;line-height:15px;
        white-space:nowrap;flex:0 0 auto;background:#fff;}
   .right{flex:0 0 330px;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
@@ -95,8 +96,9 @@
   /* ── 数据集 / 层级切换 ── */
   .dsbar{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;}
   .dsbar select{font-size:11.5px;padding:3px 6px;border:1px solid #DCE4EE;border-radius:2px;color:var(--navy-d);background:#fff;max-width:230px;outline:none;}
-  .dsbar .rank-q{flex:1;min-width:0;font-size:11.5px;padding:3px 6px;border:1px solid #DCE4EE;border-radius:2px;color:var(--ink);background:#fff;outline:none;}
-  .dsbar .rank-q:focus{border-color:var(--navy);}
+  .rank-opts{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px;max-height:120px;overflow-y:auto;}
+  .rank-opt{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;}
+  .rank-opt input{accent-color:#17456F;flex:0 0 auto;}
   .imp-level{font-size:12px;padding:5px 6px;border:1px solid #CFDAE8;border-radius:2px;color:var(--navy);background:#fff;outline:none;}
   .rlv{display:inline-block;margin-left:6px;font-size:10px;color:var(--ink-3);background:var(--navy-l);
        border-radius:2px;padding:0 5px;line-height:15px;}
@@ -531,8 +533,8 @@ let STEP = 360, ranked = [], current = null;
 let colorMode = 'mode';      // 玫瑰图配色：mode = 按检查方式（默认），cat = 按指标分类
 let SHAPE = 'drop';          // 玫瑰图形状：drop = 水滴（宽圆圆角瓣），blade = 叶瓣（细长柳叶）
 let detailGroup = 'mode';    // 指标明细默认按检查方式分组，可切回按指标分类
-let detailSort = 'group';    // group = 默认分组；grp = 分组内排序；asc/desc = 平铺升降序（不分组标题）
-let rankQuery = '';          // 地区排名框内的名称筛选关键字
+let detailSort = 'group';    // group 默认分组；grpAsc/grpDesc 组内升/降序；asc/desc 平铺升降序（不分组标题）
+let rankSel = new Set();     // 地区排名多选：勾选的地区 j 下标；为空表示全部显示
 
 function rateOf(ind, j) {
   const full = Number(ind.score) || 0;
@@ -775,14 +777,23 @@ function rankTone(i, n) {
 function datasetBarHTML() {
   const recs = Object.values(STORE.datasets);
   return `<div class="dsbar"><span class="ds-t">数据源</span>
-    <select id="dsSel">${recs.map(r => `<option value="${r.id}"${r.id === STORE.activeId ? ' selected' : ''}>${dsLevelLabel(r.level)} · ${esc(r.label)}（${(r.towns || []).length} 个）</option>`).join('')}</select>
-    <input id="rankQ" class="rank-q" type="text" placeholder="搜索地区" value="${esc(rankQuery)}"></div>`;
+    <select id="dsSel">${recs.map(r => `<option value="${r.id}"${r.id === STORE.activeId ? ' selected' : ''}>${dsLevelLabel(r.level)} · ${esc(r.label)}（${(r.towns || []).length} 个）</option>`).join('')}</select></div>`;
 }
 
-// 排名行（当前数据源内按总分降序，再按名称关键字筛选）
+// 地区多选选项列表（换行排布，多选）
+function optsBarHTML() {
+  if (!ranked.length) return '';
+  const all = rankSel.size === 0;
+  return `<div class="rank-opts">` + ranked.map(t => {
+    const ck = all || rankSel.has(t.j);
+    return `<label class="rank-opt"><input type="checkbox" data-opt="${t.j}" ${ck ? 'checked' : ''}>${esc(t.name)}</label>`;
+  }).join('') + `</div>`;
+}
+
+// 排名行（当前数据源内按总分降序，再按多选地区筛选）
 function visibleRows() {
-  const q = rankQuery.trim();
-  return ranked.filter(t => !q || t.name.indexOf(q) >= 0);
+  if (rankSel.size === 0) return ranked;
+  return ranked.filter(t => rankSel.has(t.j));
 }
 
 // 切换数据源文件：重建模型、重置当前地区后整体刷新
@@ -791,11 +802,11 @@ function switchDataset(id) {
   STORE.activeId = id;
   MODEL = activeModel();
   current = null;
-  rankQuery = '';
+  rankSel = new Set();
   refreshAll(); renderEditor(); persistDatasets();
 }
 
-// 地区排名：数据源选择栏 + 列表；当前地区不在列表时切到首行，保证图表与列表一致
+// 地区排名：数据源选择栏 + 多选选项 + 列表；当前地区不在列表时切到首行，保证图表与列表一致
 function updateRank() {
   const el = document.getElementById('panelRank');
   if (!el) return;
@@ -806,12 +817,14 @@ function updateRank() {
     chart.setOption(buildOption(current), { notMerge: true });
     updateHeader(); updateDetail(); updateCompare(); drawCompareLines();
   }
-  if (el.querySelector('.dsbar') && el.querySelector('.rank-list')) {
-    el.querySelector('.dsbar').outerHTML = datasetBarHTML();
-  } else {
-    el.innerHTML = datasetBarHTML() + '<div class="rank-list"></div>';
-  }
+  el.innerHTML = datasetBarHTML() + optsBarHTML() + '<div class="rank-list"></div>';
   updateRankList();
+}
+
+function updateRankOpts() {
+  const el = document.getElementById('panelRank');
+  const box = el && el.querySelector('.rank-opts');
+  if (box) box.outerHTML = optsBarHTML();
 }
 
 function updateRankList() {
@@ -820,7 +833,7 @@ function updateRankList() {
   const box = el.querySelector('.rank-list') || el;
   const rows = visibleRows();
   if (!rows.length) {
-    box.innerHTML = '<div class="det-cat" style="border-left-color:#8A97A2">' + (rankQuery.trim() ? '没有匹配「' + esc(rankQuery.trim()) + '」的地区' : '当前数据源暂无地区') + '</div>';
+    box.innerHTML = '<div class="det-cat" style="border-left-color:#8A97A2">' + (rankSel.size ? '所选地区暂无数据' : '当前数据源暂无地区') + '</div>';
     return;
   }
   const mx = Math.max.apply(null, rows.map(x => x.total).concat([1]));
@@ -860,12 +873,14 @@ function updateDetail() {
   const el = document.getElementById('panelDetail');
   const ti = current.j != null ? current.j : Math.max(0, MODEL.towns.indexOf(current.name));
   const flatSort = detailSort === 'asc' || detailSort === 'desc';   // 不分组：平铺升降序
-  let html = '<div class="dgrp">分组'
+  const grpAsc = detailSort === 'grpAsc', grpDesc = detailSort === 'grpDesc';
+  let html = '<div class="dgrp"><span class="dg-label">分组</span>'
     + '<b data-grp="mode" class="' + (!flatSort && detailGroup === 'mode' ? 'on' : '') + '">按检查方式</b>'
-    + '<b data-grp="cat" class="' + (!flatSort && detailGroup === 'cat' ? 'on' : '') + '">按指标分类</b>'
-    + '<span class="dsep">|</span>排序'
+    + '<b data-grp="cat" class="' + (!flatSort && detailGroup === 'cat' ? 'on' : '') + '">按指标分类</b></div>'
+    + '<div class="dgrp"><span class="dg-label">排序</span>'
     + '<b data-dsort="group" class="' + (detailSort === 'group' ? 'on' : '') + '">默认分组</b>'
-    + '<b data-dsort="grp" class="' + (detailSort === 'grp' ? 'on' : '') + '">分组排序</b>'
+    + '<b data-dsort="grpAsc" class="' + (grpAsc ? 'on' : '') + '">分组升序</b>'
+    + '<b data-dsort="grpDesc" class="' + (grpDesc ? 'on' : '') + '">分组降序</b>'
     + '<b data-dsort="asc" class="' + (detailSort === 'asc' ? 'on' : '') + '">升序</b>'
     + '<b data-dsort="desc" class="' + (detailSort === 'desc' ? 'on' : '') + '">降序</b></div>';
 
@@ -879,7 +894,8 @@ function updateDetail() {
       let rows = MODEL.indicators.map((d, i) => ({ d, i, rate: (RATES[i][ti] || 0) * 100 }))
         .filter(x => (detailGroup === 'cat' ? x.d.cat === g : x.d.mode === g));
       if (!rows.length) return;
-      if (detailSort === 'grp') rows.sort((a, b) => b.rate - a.rate);
+      if (grpAsc) rows.sort((a, b) => a.rate - b.rate);
+      else if (grpDesc) rows.sort((a, b) => b.rate - a.rate);
       const bg = detailGroup === 'cat' ? catBaseColor(g) : modeColor(g);
       html += `<div class="det-cat" style="border-left-color:${bg}">${g}（${rows.length} 项）</div>`;
       rows.forEach(({ d, i }) => { html += detailRowHTML(d, i, ti); });
@@ -1059,12 +1075,12 @@ function chrome(){
 const rankPanel = document.getElementById('panelRank');
 rankPanel.addEventListener('change', e => {
   const ds = e.target.closest('#dsSel');
-  if (ds) switchDataset(ds.value);
-});
-rankPanel.addEventListener('input', e => {
-  const q = e.target.closest('#rankQ');
-  if (!q) return;
-  rankQuery = q.value;
+  if (ds) { switchDataset(ds.value); return; }
+  const cb = e.target.closest('[data-opt]');
+  if (!cb) return;
+  const j = +cb.dataset.opt;
+  if (rankSel.size === 0) ranked.forEach(t => rankSel.add(t.j));  // 首次勾选：先把全部纳入
+  if (cb.checked) rankSel.add(j); else rankSel.delete(j);
   updateRankList();
 });
 rankPanel.addEventListener('click', e => {
